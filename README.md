@@ -1,6 +1,6 @@
 # Phoenix WebAuthn Passkey Demo
 
-> **設計段階（Phase 1.5）:** この README は実装に先行して作成した設計案です。以下の機能・API・データモデルは、対応する実装と検証が完了するまで「実装済み」を意味しません。現在の実装状況と検証結果は「進捗と検証」に記録します。
+> **設計・実装指示書:** README と Mermaid 図は設計の正本です。未実装の機能と確認済みの実装を区別し、現在の進捗・検証結果は「進捗と検証」に記録します。
 
 ## 概要と目的
 
@@ -30,7 +30,7 @@ Elixir / Erlang のバージョン管理はユーザーが用意した `mise.tom
 
 ### 起動・検証コマンド
 
-以下は実装後に使う予定の手順です。Phase 1.5 時点では Compose、DB 作成、依存追加を行っていないため、アプリ起動・テスト手順は未検証です。
+依存追加と PostgreSQL Compose の起動、テスト DB の作成・migration は確認済みです。開発 DB の作成、Phoenix 起動、assets build、ブラウザ操作は未確認です。
 
 ```sh
 mise install
@@ -286,13 +286,13 @@ DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な�
 | Phase 1 | 完了（人間） | Phoenix 1.8.18 プロジェクト、mise、依存 lock、Git 初回コミット |
 | Phase 1.5 | 完了 | 実装前の設計 README と5つの Mermaid 図を作成・コミット |
 | Phase 2 | 完了 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限、User / Credential schema・制約migration、Accounts Context を追加 |
-| Phase 3 | 進行中 | supervised ChallengeStore のTTL・単回消費・上限・再発行と並行take検証を実装。WebAuthn adapter・登録は未着手 |
+| Phase 3 | 進行中 | supervised ChallengeStore のTTL・単回消費・上限・再発行・並行take検証と、Wax adapter の options / Base64URL / COSE key / 登録・認証検証を実装。実P-256署名、Origin・RP ID・UV・改変署名の拒否をfixtureで検証。登録・認証ユースケースは未着手 |
 | Phase 4 | 進行中 | UserAuth の8時間絶対期限・Session更新・browser nonce破棄・直近認証判定と認証pipelineを実装。login/logout controllerと画面は未着手 |
 | Phase 5〜6 | 未着手 | WebAuthnログイン、UI、Credential管理、セキュリティテストを順次実装予定 |
 
 ### 引き継ぎと Phase 2 の確認
 
 - 確認済み: `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2`、`mix.lock` の Phoenix `1.8.18`、Ecto SQL `3.15.0`、Postgrex `0.23.0`、Wax `0.7.2`。
-- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（34件成功、テストDBにmigration適用済み）。
+- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（41件成功）、テストDBのmigration適用。
 - 未実行: 開発 DB の作成 / migration、Phoenix 起動、assets build、ブラウザ・仮想 Authenticator の確認。
 - 未確認: Mermaid のホスト上での描画レンダリング。図は README 内のコードフェンスとして管理し、最終確認時に利用可能な構文検証手段を確認します。
