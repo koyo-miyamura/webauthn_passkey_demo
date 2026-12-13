@@ -117,4 +117,87 @@ defmodule WebauthnPasskeyDemo.PasskeysRegistrationTest do
     assert {:ok, %User{username: "alice"}} =
              Passkeys.complete_registration(browser_nonce, ceremony_id, response)
   end
+
+  test "Credential追加では既存User Handleを使い、除外一覧とnicknameを保存する", %{
+    browser_nonce: browser_nonce
+  } do
+    first_key = WebAuthnFixtures.p256_key_pair()
+    added_key = WebAuthnFixtures.p256_key_pair()
+    user_handle = :crypto.strong_rand_bytes(32)
+
+    assert {:ok, user} =
+             Accounts.register_user_with_credential(
+               %{username: "alice", webauthn_id: user_handle},
+               %{
+                 external_id: first_key.credential_id,
+                 public_key: :erlang.term_to_binary(first_key.cose_key),
+                 sign_count: 0,
+                 nickname: "Phone"
+               }
+             )
+
+    assert {:ok, ceremony_id, options} =
+             Passkeys.begin_credential_add(user, "  MacBook  ", browser_nonce)
+
+    assert options.user.id == Base.url_encode64(user_handle, padding: false)
+    assert options.user.name == "alice"
+
+    assert Enum.map(options.excludeCredentials, & &1.id) == [
+             Base.url_encode64(first_key.credential_id, padding: false)
+           ]
+
+    response =
+      WebAuthnFixtures.registration_response(
+        options,
+        added_key.cose_key,
+        added_key.credential_id
+      )
+
+    assert {:ok, credential} =
+             Passkeys.complete_credential_add(user.id, browser_nonce, ceremony_id, response)
+
+    assert credential.user_id == user.id
+    assert credential.nickname == "MacBook"
+    assert credential.external_id == added_key.credential_id
+    assert length(Accounts.list_credentials(user.id)) == 2
+
+    assert {:error, :invalid_challenge} =
+             Passkeys.complete_credential_add(user.id, browser_nonce, ceremony_id, response)
+  end
+
+  test "明示的な空nicknameと異なるUserの追加callbackを拒否する", %{
+    browser_nonce: browser_nonce
+  } do
+    key = WebAuthnFixtures.p256_key_pair()
+    user_handle = :crypto.strong_rand_bytes(32)
+
+    assert {:ok, user} =
+             Accounts.register_user_with_credential(
+               %{username: "alice", webauthn_id: user_handle},
+               %{
+                 external_id: key.credential_id,
+                 public_key: :erlang.term_to_binary(key.cose_key),
+                 sign_count: 0,
+                 nickname: "Phone"
+               }
+             )
+
+    assert {:error, :invalid_payload} =
+             Passkeys.begin_credential_add(user, "   ", browser_nonce)
+
+    assert {:ok, ceremony_id, options} =
+             Passkeys.begin_credential_add(user, "Tablet", browser_nonce)
+
+    response =
+      WebAuthnFixtures.registration_response(
+        options,
+        key.cose_key,
+        :crypto.strong_rand_bytes(32)
+      )
+
+    assert {:error, :invalid_challenge} =
+             Passkeys.complete_credential_add(user.id + 100, browser_nonce, ceremony_id, response)
+
+    assert [_only_credential] = Accounts.list_credentials(user.id)
+  end
 end
