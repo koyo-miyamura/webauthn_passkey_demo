@@ -73,7 +73,8 @@ defmodule WebauthnPasskeyDemo.WebAuthnFixtures do
   def assertion_response(options, private_key, credential_id, user_handle, opts \\ []) do
     rp_id = Keyword.get(opts, :rp_id, @default_rp_id)
     flags = Keyword.get(opts, :flags, 5)
-    authenticator_data = :crypto.hash(:sha256, rp_id) <> <<flags, 1::unsigned-big-32>>
+    sign_count = Keyword.get(opts, :sign_count, 1)
+    authenticator_data = :crypto.hash(:sha256, rp_id) <> <<flags, sign_count::unsigned-big-32>>
     client_data = client_data("webauthn.get", options.challenge, opts)
     signed_data = authenticator_data <> :crypto.hash(:sha256, client_data)
 
@@ -92,7 +93,7 @@ defmodule WebauthnPasskeyDemo.WebAuthnFixtures do
         "clientDataJSON" => encode(client_data),
         "authenticatorData" => encode(authenticator_data),
         "signature" => encode(signature),
-        "userHandle" => encode(user_handle)
+        "userHandle" => if(is_nil(user_handle), do: nil, else: encode(user_handle))
       }
     }
   end
