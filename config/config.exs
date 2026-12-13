@@ -11,6 +11,8 @@ config :webauthn_passkey_demo,
   ecto_repos: [WebauthnPasskeyDemo.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+config :webauthn_passkey_demo, :session_cookie_secure, false
+
 # Configure the endpoint
 config :webauthn_passkey_demo, WebauthnPasskeyDemoWeb.Endpoint,
   url: [host: "localhost"],

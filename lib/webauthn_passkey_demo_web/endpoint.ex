@@ -8,7 +8,10 @@ defmodule WebauthnPasskeyDemoWeb.Endpoint do
     store: :cookie,
     key: "_webauthn_passkey_demo_key",
     signing_salt: "+wmTMlbJ",
-    same_site: "Lax"
+    max_age: 28_800,
+    http_only: true,
+    same_site: "Lax",
+    secure: Application.compile_env(:webauthn_passkey_demo, :session_cookie_secure, false)
   ]
 
   socket "/live", Phoenix.LiveView.Socket,

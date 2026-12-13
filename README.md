@@ -242,7 +242,7 @@ HTML と JSON は同一 origin の Phoenix `:browser` pipeline から提供し�
 - Wax を実際に利用し、Challenge・Origin・RP ID・UP / UV・署名をサーバー側で検証します。テスト用の verifier を本番設定へ混ぜず、CSRF や署名検証を無効化しません。
 - Challenge は 32 バイト乱数由来の ceremony ID、browser nonce、purpose、必要に応じて user ID に束縛します。TTL は 120 秒です。GenServer 内で照合と削除を一度に行い、正しい参照の完了要求は成功・失敗にかかわらず消費します。再発行は同じ browser nonce / purpose の古い entry を置換します。
 - ChallengeStore は単一ノードのメモリ内状態です。上限を設け、再起動で進行中の Ceremony は失効します。User と Credential は PostgreSQL に残ります。分散・再起動後の Challenge 継続は対象外です。
-- Session Cookie は `http_only`、`same_site: Lax`、8 時間の絶対有効期限を予定します。ログイン時は Session を renew / clear し、CSRF token を再生成します。ログアウト時は Challenge を消去し Cookie を破棄します。署名 Cookie だけでは古い盗難 Cookie をサーバー側で即時失効できず、商用化には DB-backed session token が必要です。
+- Session Cookie は `http_only`、`same_site: Lax`、`max_age: 28_800` を設定し、dev/test では `secure: false`、prod では `secure: true` にします。UserAuth は全リクエストで8時間の絶対有効期限を確認します。ログイン時は Session を renew / clear してCSRF tokenとbrowser nonceを更新し、ログアウト・期限切れ時はnonceに束縛されたChallengeを消去します。署名 Cookie だけでは古い盗難Cookieをサーバー側で即時失効できず、商用化には DB-backed session token が必要です。
 - Credential 追加・削除には直近 5 分以内の認証を要求します。削除・追加・認証完了は User 行を先にロックし、Credential 更新と一貫した順序で直列化します。最後の Credential は削除できません。
 - JSON body は 256 KiB 程度を上限にし、フィールドサイズも制限します。ChallengeStore は件数上限を持たせます。ローカル版では完全な rate limit、監視、バックプレッシャーは提供しません。
 - 開発 RP は `http://localhost:4000` / `localhost` に固定し、Host header やクライアント値から決定しません。RP ID を変えると既存パスキーを使えなくなります。
@@ -287,11 +287,12 @@ DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な�
 | Phase 1.5 | 完了 | 実装前の設計 README と5つの Mermaid 図を作成・コミット |
 | Phase 2 | 完了 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限、User / Credential schema・制約migration、Accounts Context を追加 |
 | Phase 3 | 進行中 | supervised ChallengeStore のTTL・単回消費・上限・再発行と並行take検証を実装。WebAuthn adapter・登録は未着手 |
-| Phase 4〜6 | 未着手 | Session、ログイン、UI、Credential管理、セキュリティテストを順次実装予定 |
+| Phase 4 | 進行中 | UserAuth の8時間絶対期限・Session更新・browser nonce破棄・直近認証判定と認証pipelineを実装。login/logout controllerと画面は未着手 |
+| Phase 5〜6 | 未着手 | WebAuthnログイン、UI、Credential管理、セキュリティテストを順次実装予定 |
 
 ### 引き継ぎと Phase 2 の確認
 
 - 確認済み: `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2`、`mix.lock` の Phoenix `1.8.18`、Ecto SQL `3.15.0`、Postgrex `0.23.0`、Wax `0.7.2`。
-- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（27件成功、テストDBにmigration適用済み）。
+- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（34件成功、テストDBにmigration適用済み）。
 - 未実行: 開発 DB の作成 / migration、Phoenix 起動、assets build、ブラウザ・仮想 Authenticator の確認。
 - 未確認: Mermaid のホスト上での描画レンダリング。図は README 内のコードフェンスとして管理し、最終確認時に利用可能な構文検証手段を確認します。
