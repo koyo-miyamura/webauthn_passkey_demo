@@ -29,8 +29,8 @@ defmodule WebauthnPasskeyDemoWeb.Layouts do
               <.icon name="hero-finger-print" class="size-6" />
             </span>
             <span class="leading-tight">
-              <span class="block text-sm font-bold tracking-[0.18em] text-[#173b3d]">KEYSTONE</span>
-              <span class="mt-0.5 block text-[10px] font-semibold tracking-[0.19em] text-[#667575]">PASSKEY DEMO</span>
+              <span class="block text-sm font-bold text-[#173b3d]">WebAuthn</span>
+              <span class="mt-0.5 block text-[10px] font-medium text-[#667575]">パスキー認証デモ</span>
             </span>
           </.link>
 
@@ -62,7 +62,7 @@ defmodule WebauthnPasskeyDemoWeb.Layouts do
                 href={~p"/registration/new"}
                 class="inline-flex items-center gap-2 rounded-full bg-[#173b3d] px-4 py-2 text-sm font-semibold text-white shadow-md shadow-[#173b3d]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#245456] hover:shadow-lg"
               >
-                はじめる <.icon name="hero-arrow-up-right" class="size-4" />
+                登録 <.icon name="hero-arrow-up-right" class="size-4" />
               </.link>
             <% end %>
           </nav>

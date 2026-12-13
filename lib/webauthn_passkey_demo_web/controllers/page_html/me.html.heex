@@ -2,9 +2,9 @@
   <section class="mx-auto max-w-4xl">
     <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
       <div>
-        <p class="text-[11px] font-bold tracking-[0.18em] text-[#588474]">YOUR SPACE</p>
+        <p class="text-[11px] font-bold tracking-[0.18em] text-[#588474]">アカウント</p>
         <h1 class="mt-3 text-4xl font-semibold tracking-[-0.045em] text-[#193334] sm:text-5xl">
-          おかえりなさい。
+          アカウント情報
         </h1>
         <p class="mt-3 text-base leading-7 text-[#697873]">パスキーで本人確認が完了しました。</p>
       </div>
@@ -23,11 +23,11 @@
             class="size-7"
           /></span>
           <div class="min-w-0">
-            <p class="text-xs font-semibold tracking-[0.14em] text-[#a9c9bb]">ACCOUNT</p>
+            <p class="text-xs font-semibold tracking-[0.14em] text-[#a9c9bb]">ユーザー名</p>
             <h2 id="current-username" class="mt-2 break-all text-2xl font-semibold tracking-tight">
               {@current_user.username}
             </h2>
-            <p class="mt-2 text-sm text-white/60">このユーザー名にパスキーが紐づいています。</p>
+            <p class="mt-2 text-sm text-white/60">登録済みパスキーを確認できます。</p>
           </div>
         </div>
         <div class="relative mt-9 flex items-center gap-3 border-t border-white/10 pt-5 text-sm text-white/75">
@@ -38,12 +38,12 @@
       <article class="flex flex-col justify-between rounded-[2rem] border border-[#173b3d]/10 bg-white/75 p-7 shadow-sm sm:p-8">
         <div>
           <span class="grid size-11 place-items-center rounded-2xl bg-[#f1ecdf] text-[#927647]"><.icon
-            name="hero-sparkles"
+            name="hero-key"
             class="size-5"
           /></span>
-          <h2 class="mt-5 text-lg font-semibold text-[#223938]">ここはあなたのスペース</h2>
+          <h2 class="mt-5 text-lg font-semibold text-[#223938]">パスキーの登録状態</h2>
           <p class="mt-2 text-sm leading-6 text-[#74817d]">
-            ログアウトしても、登録したパスキーはデータベースに保存されています。次回は同じユーザー名でログインできます。
+            登録したCredentialはデータベースに保存されています。同じユーザー名で認証できます。
           </p>
         </div>
         <.link
@@ -51,7 +51,7 @@
           id="manage-credentials-link"
           class="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#3c7564] transition hover:gap-3 hover:text-[#173b3d]"
         >
-          パスキーを管理 <.icon name="hero-arrow-right" class="size-4" />
+          登録済みパスキーを見る <.icon name="hero-arrow-right" class="size-4" />
         </.link>
       </article>
     </div>
@@ -61,7 +61,7 @@
         name="hero-shield-check"
         class="size-4 text-[#588474]"
       />SessionはこのブラウザーのCookieで保護されています</span>
-      <span class="font-mono text-[11px] text-[#87938e]">SESSION · ACTIVE</span>
+      <span class="font-mono text-[11px] text-[#87938e]">Cookie Session</span>
     </div>
   </section>
 </Layouts.app>

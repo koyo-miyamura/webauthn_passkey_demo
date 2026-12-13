@@ -7,12 +7,12 @@
       >
         <.icon name="hero-arrow-left" class="size-4" /> ホームへ戻る
       </.link>
-      <p class="mt-10 text-[11px] font-bold tracking-[0.2em] text-[#578474]">GET STARTED</p>
+      <p class="mt-10 text-[11px] font-bold tracking-[0.2em] text-[#578474]">登録</p>
       <h1 class="mt-3 text-4xl font-semibold tracking-[-0.045em] text-[#193334] sm:text-5xl">
-        新しい鍵を<br />つくりましょう。
+        パスキーを<br />登録する
       </h1>
       <p class="mt-5 text-base leading-7 text-[#64736f]">
-        ユーザー名を決めたら、この端末のパスキー機能で本人確認します。秘密鍵は端末の外へ出ません。
+        ユーザー名を登録し、ブラウザーのWebAuthn APIでパスキーを作成します。認証器が秘密鍵を管理し、サーバーには公開鍵を保存します。
       </p>
 
       <div class="mt-8 space-y-4 border-t border-[#173b3d]/10 pt-6 text-sm text-[#657570]">
@@ -34,7 +34,7 @@
     <section class="rounded-[2rem] border border-white bg-white/85 p-6 shadow-[0_24px_70px_-38px_rgba(26,55,52,0.35)] backdrop-blur sm:p-9">
       <div class="flex items-start justify-between gap-4">
         <div>
-          <p class="text-xs font-semibold tracking-[0.14em] text-[#7a8984]">CREATE ACCOUNT</p>
+          <p class="text-xs font-semibold tracking-[0.14em] text-[#7a8984]">アカウント登録</p>
           <h2 class="mt-2 text-2xl font-semibold tracking-tight text-[#1c3334]">パスキーを登録</h2>
         </div>
         <span class="grid size-11 place-items-center rounded-2xl bg-[#e7f0eb] text-[#3d7866]"><.icon
@@ -78,7 +78,7 @@
           type="submit"
           class="group inline-flex w-full items-center justify-center gap-3 rounded-xl bg-[#173b3d] px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#173b3d]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#245456] hover:shadow-lg disabled:cursor-wait disabled:opacity-65"
         >
-          <span data-submit-label>パスキーを作成</span>
+          <span data-submit-label>登録を実行</span>
           <.icon name="hero-arrow-right" class="size-4 transition group-hover:translate-x-1" />
         </button>
       </.form>
@@ -89,9 +89,6 @@
           href={~p"/session/new"}
           class="font-semibold text-[#356b5b] underline decoration-[#9bb7aa] underline-offset-4 transition hover:text-[#173b3d]"
         >ログイン</.link>
-      </p>
-      <p class="mt-5 flex items-center justify-center gap-2 text-[11px] text-[#91a09a]">
-        <.icon name="hero-lock-closed" class="size-3.5" />安全な接続でパスキーを作成します
       </p>
     </section>
   </div>

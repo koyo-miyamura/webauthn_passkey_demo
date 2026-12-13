@@ -1,19 +1,19 @@
 <Layouts.app flash={@flash} current_user={@current_user}>
   <section class="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
     <div class="max-w-2xl">
-      <div class="inline-flex items-center gap-2 rounded-full border border-[#36645b]/15 bg-white/70 px-3 py-1.5 text-[11px] font-bold tracking-[0.16em] text-[#346357] shadow-sm">
+      <div class="inline-flex items-center gap-2 rounded-full border border-[#36645b]/15 bg-white/70 px-3 py-1.5 text-[11px] font-medium text-[#346357] shadow-sm">
         <span class="size-1.5 rounded-full bg-[#4b9b78] shadow-[0_0_0_4px_rgba(75,155,120,0.12)]"></span>
-        PASSKEY LAB · LOCAL DEMO
+        学習用デモ
       </div>
       <h1
         id="home-title"
         class="mt-7 max-w-xl text-5xl font-semibold leading-[1.06] tracking-[-0.055em] text-[#182b2c] sm:text-6xl lg:text-7xl"
       >
-        鍵は、<br />
-        <span class="text-[#4a7568]">あなたの手元に。</span>
+        WebAuthnで<br />
+        <span class="text-[#4a7568]">パスキー認証を試す</span>
       </h1>
       <p class="mt-6 max-w-xl text-base leading-8 text-[#5e6d6a] sm:text-lg">
-        パスワードを覚えなくても、いつもの端末で安全にサインイン。パスキーの登録から認証までを、実際のWebAuthnで体験できます。
+        パスキーの登録から認証までを実行します。ブラウザーのWebAuthn APIと、サーバー側の署名検証の流れを確認できます。
       </p>
 
       <div class="mt-9 flex flex-col gap-3 sm:flex-row">
@@ -22,7 +22,7 @@
             href={~p"/me"}
             class="group inline-flex items-center justify-center gap-3 rounded-2xl bg-[#173b3d] px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-[#173b3d]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#245456] hover:shadow-xl"
           >
-            マイページへ
+            登録済みパスキーを見る
             <.icon name="hero-arrow-right" class="size-4 transition group-hover:translate-x-1" />
           </.link>
         <% else %>
@@ -30,7 +30,7 @@
             href={~p"/registration/new"}
             class="group inline-flex items-center justify-center gap-3 rounded-2xl bg-[#173b3d] px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-[#173b3d]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#245456] hover:shadow-xl"
           >
-            パスキーを作成する
+            登録を試す
             <.icon
               name="hero-arrow-up-right"
               class="size-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -40,7 +40,7 @@
             href={~p"/session/new"}
             class="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#173b3d]/15 bg-white/70 px-6 py-4 text-sm font-semibold text-[#294647] transition duration-200 hover:-translate-y-0.5 hover:border-[#173b3d]/30 hover:bg-white"
           >
-            ログイン
+            認証を試す
           </.link>
         <% end %>
       </div>
@@ -49,11 +49,11 @@
         <span class="inline-flex items-center gap-2"><.icon
           name="hero-lock-closed"
           class="size-4 text-[#568172]"
-        />秘密鍵は端末から出ません</span>
+        />秘密鍵は認証器から送信されません</span>
         <span class="inline-flex items-center gap-2"><.icon
           name="hero-check-badge"
           class="size-4 text-[#568172]"
-        />生体認証または画面ロック</span>
+        />認証器で本人確認</span>
       </div>
     </div>
 
@@ -68,11 +68,11 @@
         <div class="relative flex items-start justify-between">
           <div>
             <p class="text-[10px] font-bold tracking-[0.2em] text-[#a9c9bb]">
-              PUBLIC KEY CRYPTOGRAPHY
+              処理の流れ
             </p>
-            <p class="mt-2 text-sm text-white/60">パスキーのしくみ</p>
+            <p class="mt-2 text-sm text-white/60">登録・認証時の処理</p>
           </div>
-          <span class="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-[#d1e5db]">FIDO2 · WebAuthn</span>
+          <span class="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-[#d1e5db]">WebAuthn</span>
         </div>
 
         <div class="relative mx-auto my-12 grid size-48 place-items-center sm:my-14 sm:size-56">
@@ -96,18 +96,21 @@
 
         <div class="relative grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
           <div class="rounded-2xl bg-white/[0.055] p-4">
-            <p class="text-[10px] font-bold tracking-[0.16em] text-[#9db9ac]">端末</p>
-            <p class="mt-2 text-sm font-medium text-white/90">秘密鍵を保護</p>
+            <p class="text-[10px] font-bold tracking-[0.16em] text-[#9db9ac]">認証器</p>
+            <p class="mt-2 text-sm font-medium text-white/90">署名を作成</p>
           </div>
           <div class="rounded-2xl bg-white/[0.055] p-4">
-            <p class="text-[10px] font-bold tracking-[0.16em] text-[#9db9ac]">サーバー</p>
-            <p class="mt-2 text-sm font-medium text-white/90">公開鍵で確認</p>
+            <p class="text-[10px] font-bold tracking-[0.16em] text-[#9db9ac]">Phoenix / Wax</p>
+            <p class="mt-2 text-sm font-medium text-white/90">公開鍵で検証</p>
           </div>
         </div>
       </div>
       <div class="relative mx-auto -mt-4 flex w-[88%] items-center justify-between rounded-b-2xl border border-[#173b3d]/10 bg-white/90 px-5 py-3 text-xs text-[#586b67] shadow-lg shadow-[#173b3d]/5">
-        <span>パスワードの使い回しをなくす</span>
-        <span class="inline-flex items-center gap-1.5 font-semibold text-[#43806b]"><span class="size-1.5 rounded-full bg-[#4b9b78]"></span>この端末で準備完了</span>
+        <span>ブラウザー</span>
+        <span class="text-[#87938e]" aria-hidden="true">→</span>
+        <span>認証器</span>
+        <span class="text-[#87938e]" aria-hidden="true">→</span>
+        <span>Phoenix / Wax</span>
       </div>
     </div>
   </section>
@@ -119,7 +122,7 @@
         class="size-5"
       /></span>
       <h2 class="mt-4 text-sm font-semibold text-[#223938]">パスキーを登録</h2>
-      <p class="mt-2 text-sm leading-6 text-[#71807c]">ユーザー名を決め、端末の認証器に新しい鍵を作ります。</p>
+      <p class="mt-2 text-sm leading-6 text-[#71807c]">認証器で鍵ペアを作成し、公開鍵とCredential IDを登録します。</p>
     </article>
     <article class="rounded-2xl border border-[#173b3d]/10 bg-white/55 p-5 transition duration-200 hover:-translate-y-1 hover:bg-white/85 hover:shadow-lg hover:shadow-[#173b3d]/5">
       <span class="grid size-9 place-items-center rounded-xl bg-[#f0e9dc] text-[#967849]"><.icon
@@ -127,7 +130,7 @@
         class="size-5"
       /></span>
       <h2 class="mt-4 text-sm font-semibold text-[#223938]">本人を確認</h2>
-      <p class="mt-2 text-sm leading-6 text-[#71807c]">生体認証や画面ロックのあと、端末が署名を作成します。</p>
+      <p class="mt-2 text-sm leading-6 text-[#71807c]">認証器が秘密鍵で署名し、ブラウザーが結果を返します。</p>
     </article>
     <article class="rounded-2xl border border-[#173b3d]/10 bg-white/55 p-5 transition duration-200 hover:-translate-y-1 hover:bg-white/85 hover:shadow-lg hover:shadow-[#173b3d]/5">
       <span class="grid size-9 place-items-center rounded-xl bg-[#e5eaf0] text-[#536d83]"><.icon
@@ -135,7 +138,7 @@
         class="size-5"
       /></span>
       <h2 class="mt-4 text-sm font-semibold text-[#223938]">公開鍵で検証</h2>
-      <p class="mt-2 text-sm leading-6 text-[#71807c]">サーバーは保存済みの公開鍵で、署名とChallengeを検証します。</p>
+      <p class="mt-2 text-sm leading-6 text-[#71807c]">WaxがChallenge、Origin、署名などを検証します。</p>
     </article>
   </section>
 </Layouts.app>
