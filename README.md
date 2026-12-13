@@ -19,14 +19,14 @@ Rails 版のパスキーデモを Phoenix の Context、Ecto、Plug、OTP を使
 | Elixir / Erlang | `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2` |
 | Phoenix | `mix.lock` の Phoenix `1.8.18` |
 | Ecto SQL / Postgrex | `mix.lock` の Ecto SQL `3.15.0` / Postgrex `0.23.0` |
-| WebAuthn | Wax (`wax_`) `~> 0.7.2` を Phase 2 で追加予定 |
-| DB | PostgreSQL 17 を開発用 Compose で使用する予定 |
+| WebAuthn | Wax (`wax_`) `0.7.2` |
+| DB | PostgreSQL 17 を開発用 Compose で使用 |
 | UI | Phoenix Controller、HEEx、生成済み Tailwind CSS / esbuild、素の JavaScript |
 | Session | Plug の署名付き Cookie Session。Cookie には非機密の参照値だけを保持 |
 | Challenge | 監督ツリー配下の GenServer。単一ノード、120 秒 TTL、単回消費 |
 | テスト | ExUnit、ConnCase、DataCase、仮想 Authenticator または実ブラウザ |
 
-Elixir / Erlang のバージョン管理はユーザーが用意した `mise.toml` を維持します。依存の解決バージョンは `mix.lock` に固定します。Phase 1.5 時点では Wax、開発用 Compose、マイグレーションは未導入です。
+Elixir / Erlang のバージョン管理はユーザーが用意した `mise.toml` を維持します。依存の解決バージョンは `mix.lock` に固定します。PostgreSQL は `compose.yaml` で loopback の `127.0.0.1:5432` に公開します。Compose の資格情報は開発専用で、本番では使いません。
 
 ### 起動・検証コマンド
 
@@ -283,12 +283,13 @@ DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な�
 | Phase | 状態 | 内容 |
 | --- | --- | --- |
 | Phase 1 | 完了（人間） | Phoenix 1.8.18 プロジェクト、mise、依存 lock、Git 初回コミット |
-| Phase 1.5 | 進行中 | 実装前の設計 README と Mermaid 図を作成 |
-| Phase 2〜6 | 未着手 | データモデル、Challenge、Session、WebAuthn、UI、テストを順次実装予定 |
+| Phase 1.5 | 完了 | 実装前の設計 README と5つの Mermaid 図を作成・コミット |
+| Phase 2 | 進行中 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限を追加。Schema / Accounts は未着手 |
+| Phase 3〜6 | 未着手 | Challenge、Session、WebAuthn、UI、テストを順次実装予定 |
 
-### Phase 1.5 時点の確認
+### 引き継ぎと Phase 2 の確認
 
-- 確認済み: `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2`、`mix.lock` の Phoenix `1.8.18`、Ecto SQL `3.15.0`、Postgrex `0.23.0`。
-- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`。
-- 未実行: Wax 追加後の依存解決、Compose 起動、DB 作成 / migration、Phoenix 起動、format / compile / test / assets build、ブラウザ・仮想 Authenticator の確認。
+- 確認済み: `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2`、`mix.lock` の Phoenix `1.8.18`、Ecto SQL `3.15.0`、Postgrex `0.23.0`、Wax `0.7.2`。
+- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（5件成功）。
+- 未実行: 開発 DB の作成 / migration、Phoenix 起動、assets build、ブラウザ・仮想 Authenticator の確認。テスト DB は `mix test` により作成済み。
 - 未確認: Mermaid のホスト上での描画レンダリング。図は README 内のコードフェンスとして管理し、最終確認時に利用可能な構文検証手段を確認します。

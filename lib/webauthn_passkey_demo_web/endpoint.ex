@@ -46,6 +46,7 @@ defmodule WebauthnPasskeyDemoWeb.Endpoint do
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
+    length: 256_000,
     json_decoder: Phoenix.json_library()
 
   plug Plug.MethodOverride

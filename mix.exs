@@ -15,9 +15,7 @@ defmodule WebauthnPasskeyDemo.MixProject do
     ]
   end
 
-  # Configuration for the OTP application.
-  #
-  # Type `mix help compile.app` for more information.
+  # OTP アプリケーションの起動モジュールと追加アプリケーションを指定する。
   def application do
     [
       mod: {WebauthnPasskeyDemo.Application, []},
@@ -31,18 +29,15 @@ defmodule WebauthnPasskeyDemo.MixProject do
     ]
   end
 
-  # Specifies which paths to compile per environment.
   defp elixirc_paths(:test), do: ["lib", "test/support"]
   defp elixirc_paths(_), do: ["lib"]
 
-  # Specifies your project dependencies.
-  #
-  # Type `mix help deps` for examples and options.
   defp deps do
     [
       {:phoenix, "~> 1.8.18"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},
+      {:wax_, "~> 0.7.2"},
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
@@ -87,7 +82,11 @@ defmodule WebauthnPasskeyDemo.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind webauthn_passkey_demo", "esbuild webauthn_passkey_demo"],
+      "assets.build": [
+        "compile",
+        "tailwind webauthn_passkey_demo",
+        "esbuild webauthn_passkey_demo"
+      ],
       "assets.deploy": [
         "tailwind webauthn_passkey_demo --minify",
         "esbuild webauthn_passkey_demo --minify",

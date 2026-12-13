@@ -10,7 +10,8 @@ defmodule WebauthnPasskeyDemo.Application do
     children = [
       WebauthnPasskeyDemoWeb.Telemetry,
       WebauthnPasskeyDemo.Repo,
-      {DNSCluster, query: Application.get_env(:webauthn_passkey_demo, :dns_cluster_query) || :ignore},
+      {DNSCluster,
+       query: Application.get_env(:webauthn_passkey_demo, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: WebauthnPasskeyDemo.PubSub},
       # Start a worker by calling: WebauthnPasskeyDemo.Worker.start_link(arg)
       # {WebauthnPasskeyDemo.Worker, arg},
