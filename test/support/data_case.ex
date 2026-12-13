@@ -1,17 +1,9 @@
 defmodule WebauthnPasskeyDemo.DataCase do
   @moduledoc """
-  This module defines the setup for tests requiring
-  access to the application's data layer.
+  データ層を使うテストの共通設定です。
 
-  You may define functions here to be used as helpers in
-  your tests.
-
-  Finally, if the test case interacts with the database,
-  we enable the SQL sandbox, so changes done to the database
-  are reverted at the end of every test. If you are using
-  PostgreSQL, you can even run database tests asynchronously
-  by setting `use WebauthnPasskeyDemo.DataCase, async: true`, although
-  this option is not recommended for other databases.
+  各テストで SQL Sandbox の所有者プロセスを開始し、終了時に変更をロールバックします。
+  PostgreSQL では `use WebauthnPasskeyDemo.DataCase, async: true` による並列実行も可能です。
   """
 
   use ExUnit.CaseTemplate
@@ -33,7 +25,7 @@ defmodule WebauthnPasskeyDemo.DataCase do
   end
 
   @doc """
-  Sets up the sandbox based on the test tags.
+  テストタグに応じた SQL Sandbox の所有者プロセスを設定します。
   """
   def setup_sandbox(tags) do
     pid =
@@ -43,7 +35,7 @@ defmodule WebauthnPasskeyDemo.DataCase do
   end
 
   @doc """
-  A helper that transforms changeset errors into a map of messages.
+  変更セットの検証エラーをフィールドごとのメッセージ一覧に変換します。
 
       assert {:error, changeset} = Accounts.create_user(%{password: "short"})
       assert "password is too short" in errors_on(changeset).password

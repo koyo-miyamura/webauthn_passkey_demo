@@ -130,6 +130,7 @@ erDiagram
 - `credentials.public_key` は Wax が検証した COSE Key Map を ETF にしたバイナリです。秘密鍵やクライアント入力を ETF として保存・復元しません。DB から読んだ ETF は `:safe` で復元し、型とアルゴリズムを検査します。
 - `credentials.sign_count` は 0〜`2^32 - 1` の範囲です。0→0 は成功し 0 のまま、正の既存値に対する非増加は認証失敗として更新しません。
 - `credentials.nickname` は 1〜64 文字で、省略時の既定値は `Passkey` です。
+- username / User Handle / Credential ID / 公開鍵 / カウンタ / nickname の形式と範囲は Changeset と PostgreSQL の `UNIQUE` / `CHECK` 制約の両方で検査します。
 
 ER 図の `users ||--o{ credentials` は DB 上の関係です。登録済み User は通常 1 件以上の Credential を持ち、最後の 1 件はアプリケーションのロック手順で削除を禁止します。この業務制約は単独の外部キーでは表現できません。
 
@@ -284,12 +285,12 @@ DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な�
 | --- | --- | --- |
 | Phase 1 | 完了（人間） | Phoenix 1.8.18 プロジェクト、mise、依存 lock、Git 初回コミット |
 | Phase 1.5 | 完了 | 実装前の設計 README と5つの Mermaid 図を作成・コミット |
-| Phase 2 | 進行中 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限を追加。Schema / Accounts は未着手 |
+| Phase 2 | 進行中 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限、User / Credential schema と migration を追加。Accounts Context は未着手 |
 | Phase 3〜6 | 未着手 | Challenge、Session、WebAuthn、UI、テストを順次実装予定 |
 
 ### 引き継ぎと Phase 2 の確認
 
 - 確認済み: `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2`、`mix.lock` の Phoenix `1.8.18`、Ecto SQL `3.15.0`、Postgrex `0.23.0`、Wax `0.7.2`。
-- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（5件成功）。
-- 未実行: 開発 DB の作成 / migration、Phoenix 起動、assets build、ブラウザ・仮想 Authenticator の確認。テスト DB は `mix test` により作成済み。
+- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（12件成功、テストDBにmigration適用済み）。
+- 未実行: 開発 DB の作成 / migration、Phoenix 起動、assets build、ブラウザ・仮想 Authenticator の確認。
 - 未確認: Mermaid のホスト上での描画レンダリング。図は README 内のコードフェンスとして管理し、最終確認時に利用可能な構文検証手段を確認します。
