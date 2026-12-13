@@ -286,13 +286,13 @@ DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な�
 | Phase 1 | 完了（人間） | Phoenix 1.8.18 プロジェクト、mise、依存 lock、Git 初回コミット |
 | Phase 1.5 | 完了 | 実装前の設計 README と5つの Mermaid 図を作成・コミット |
 | Phase 2 | 完了 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限、User / Credential schema・制約migration、Accounts Context を追加 |
-| Phase 3 | 進行中 | supervised ChallengeStore のTTL・単回消費・上限・再発行・並行take検証と、Wax adapter の options / Base64URL / COSE key / 登録・認証検証を実装。実P-256署名、Origin・RP ID・UV・改変署名の拒否をfixtureで検証。登録・認証ユースケースは未着手 |
+| Phase 3 | 進行中 | supervised ChallengeStore のTTL・単回消費・上限・再発行・並行take検証と、Wax adapter の options / Base64URL / COSE key / 登録・認証検証を実装。新規登録開始・Challenge消費・Wax検証・Userと最初のCredentialの原子的保存まで追加し、実P-256署名、Origin・RP ID・UV・改変署名・ID不一致をfixtureで検証。認証ユースケースは未着手 |
 | Phase 4 | 進行中 | UserAuth の8時間絶対期限・Session更新・browser nonce破棄・直近認証判定と認証pipelineを実装。login/logout controllerと画面は未着手 |
 | Phase 5〜6 | 未着手 | WebAuthnログイン、UI、Credential管理、セキュリティテストを順次実装予定 |
 
 ### 引き継ぎと Phase 2 の確認
 
 - 確認済み: `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2`、`mix.lock` の Phoenix `1.8.18`、Ecto SQL `3.15.0`、Postgrex `0.23.0`、Wax `0.7.2`。
-- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（41件成功）、テストDBのmigration適用。
+- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（46件成功）、テストDBのmigration適用。
 - 未実行: 開発 DB の作成 / migration、Phoenix 起動、assets build、ブラウザ・仮想 Authenticator の確認。
 - 未確認: Mermaid のホスト上での描画レンダリング。図は README 内のコードフェンスとして管理し、最終確認時に利用可能な構文検証手段を確認します。
