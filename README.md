@@ -40,6 +40,10 @@ make e2e-report
 `make setup` は初回準備用です。LinuxではPlaywrightブラウザーのシステム依存パッケージをインストールするため、環境によって管理者権限を求められます。
 `make e2e`、`make e2e-record`、`make e2e-demo`、`make e2e-headed` は起動前に `localhost:4000` の空きを確認します。PhoenixはPlaywrightが自動起動します。録画は通常無効で、`make e2e-demo` がデモだけを、`make e2e-record` が全ケースを録画します。
 
+### VS Code の ElixirLS
+
+VS Code の ElixirLS がプロジェクトの `mise.toml` を使うため、`.vscode` にワークスペース用の起動設定があります。仕組みとパスの変更方法は [ElixirLS と mise の設定](.vscode/elixir-ls-mise/README.md) を参照してください。
+
 ## 試し方
 
 1. ホーム画面から「登録を試す」を選び、ユーザー名を入力します。
