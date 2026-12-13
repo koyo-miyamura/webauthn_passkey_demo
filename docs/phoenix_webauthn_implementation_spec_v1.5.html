@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Phoenix WebAuthn Passkey Demo — 設計・実装指示書</title><style>
+:root{color-scheme:light;--ink:#242738;--muted:#646779;--accent:#6143a3;--line:#dfe0eb;--panel:#f5f3fa;--paper:#fff}*{box-sizing:border-box}body{margin:0;background:#f4f4f8;color:var(--ink);font:16px/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow-wrap:break-word}header{background:#29213f;color:#fff;padding:24px 5vw;border-bottom:4px solid #9477d2;font-size:14px;letter-spacing:.08em}header strong{font-size:17px;letter-spacing:.02em} .layout{max-width:1360px;margin:auto;display:grid;grid-template-columns:245px minmax(0,1fr);gap:24px;padding:26px 24px 60px}aside{align-self:start;position:sticky;top:16px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;max-height:95vh;overflow:auto}aside h2{font-size:14px;border:0;padding:0;margin:0 0 9px;color:var(--muted)}aside a{display:block;padding:5px 4px;font-size:12px;text-decoration:none;line-height:1.5;color:var(--ink)}aside a:hover{color:var(--accent);background:var(--panel)}main{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:38px 44px}h1{font-size:clamp(25px,4vw,37px);line-height:1.35;letter-spacing:-.03em;margin:0 0 12px;color:#342853}h2{font-size:23px;line-height:1.45;border-bottom:2px solid #d9cdec;padding-bottom:10px;margin:42px 0 16px;scroll-margin-top:16px}h3{font-size:18px;color:var(--accent);margin:30px 0 10px;scroll-margin-top:16px}p{margin:10px 0 16px}ul,ol{padding-left:1.55em}li{margin:5px 0}a{color:#57369d;text-underline-offset:3px}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em;background:#f0edf6;padding:2px 4px;border-radius:4px;overflow-wrap:anywhere}pre{background:#252538;color:#f0eff7;padding:18px;overflow:auto;border-radius:8px;line-height:1.65;tab-size:2;margin:14px 0 21px}pre code{font-size:13px;background:transparent;padding:0;overflow-wrap:normal;white-space:pre}table{border-collapse:collapse;width:100%;font-size:13.5px;margin:16px 0 24px;line-height:1.6;display:table;table-layout:auto}th,td{text-align:left;vertical-align:top;padding:10px 12px;border:1px solid var(--line);overflow-wrap:anywhere}th{background:#eee8f6;color:#39295b;font-weight:700}tr:nth-child(even) td{background:#faf9fc} .architecture{background:var(--panel);padding:20px;border:1px solid var(--line);border-radius:9px;text-align:center;margin:20px 0}.node{border:1px solid #ae9bce;background:#fff;border-radius:7px;padding:10px;font-size:14px;line-height:1.5}.node small{color:var(--muted);font-size:11px}.node.top,.node.core{background:#e7def6}.arrow{color:var(--accent);font-size:12px;margin:5px}.nodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.node.storage{border-style:dashed;font-size:12px;color:var(--muted)}.erd{display:flex;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--panel);border-radius:9px}.entity{border:1px solid #ae9bce;background:white;border-radius:7px;padding:12px;font:13px/1.7 ui-monospace,monospace;min-width:0}.entity strong{display:block;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:6px;color:var(--accent)}.relation{font-size:12px;color:var(--muted);white-space:nowrap}footer{font-size:12px;color:var(--muted);text-align:center;margin:0 10px 30px}.mobile-toc{display:none} @media(max-width:850px){.layout{display:block;padding:12px 10px 30px}aside{position:static;max-height:none;margin-bottom:12px;padding:12px}aside nav{columns:2;column-gap:18px}main{padding:22px 17px}h2{font-size:21px}th,td{padding:7px;font-size:12px}.erd{padding:9px;gap:4px}.entity{font-size:10px;padding:7px}.relation{font-size:10px} .architecture{padding:10px}.node{padding:6px;font-size:12px}.node small{font-size:10px}} @media print{body{background:white;font-size:11pt}header{background:white;color:black;border-bottom:1px solid #aaa;padding:8px 0}.layout{display:block;padding:0}aside{display:none}main{border:0;padding:0}h2,h3{break-after:avoid}tr{break-inside:avoid}pre{white-space:pre-wrap;background:#eee;color:#111;break-inside:auto}pre code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:black}footer{display:none}}
+</style></head><body><header><strong>ENGINEERING SPECIFICATION</strong>   /   PHOENIX × WEBAUTHN</header><div class="layout"><aside><h2>目次 / Contents</h2><nav><a href="#section-0">0. エージェントへの作業指示</a><a href="#readme-first">　0.1 README 先行設計（Phase 1.5）</a><a href="#git-policy">　0.2 自律実行・Git 方針</a><a href="#section-1">1. ゴールとスコープ</a><a href="#section-2">2. 技術スタックと設計決定</a><a href="#section-3">3. アーキテクチャと責務</a><a href="#section-4">4. Phase 1 — ユーザーによるプロジェクト生成 / 引き継ぎ</a><a href="#section-5">5. Phase 2 — データモデルと Accounts</a><a href="#section-6">6. Phase 3 — ChallengeStore と登録</a><a href="#section-7">7. Phase 4 — ログイン・Session</a><a href="#section-8">8. Phase 5 — パスキー管理</a><a href="#section-9">9. HTTP API 契約</a><a href="#section-10">10. Phase 3〜5 共通 — UI と JavaScript</a><a href="#section-11">11. Phase 6 — テスト計画</a><a href="#section-12">12. セキュリティ・運用上の境界</a><a href="#section-13">13. Definition of Done — 完了判定</a><a href="#section-14">14. 将来の拡張（LATER）</a><a href="#section-15">15. 参照資料</a></nav></aside><main><h1>Phoenix WebAuthn Passkey Demo — 設計・実装指示書</h1>
+<p><strong>対象:</strong> コーディングエージェント（Codex / Claude Code 等）　|　<strong>改訂:</strong> 2026-12-13 / v1.5</p>
+<h2 id="section-0">0. エージェントへの作業指示</h2>
+<p>この文書を実装の仕様として扱い、ユーザーが Phase 1 で生成済みの Phoenix プロジェクトを起点に、実際に動作する WebAuthn アプリケーションを構築すること。設計の説明だけで終了せず、コード・マイグレーション・自動テスト・README を作成し、実行可能な検証を行う。</p>
+<ul>
+<li><strong>MUST: Phase 1 の環境選定・mise 設定・プロジェクト生成・Git 初期化・初回コミットはユーザー担当。</strong> エージェントは生成済みプロジェクトのルートで <code>git status</code>、<code>mix.exs</code>、<code>mix.lock</code>、<code>mise.toml</code>、<code>AGENTS.md</code> 等を確認する。<code>mix phx.new</code> の再実行、プロジェクトの再生成、既存変更の破棄、実行環境の無断更新を禁止する。生成済みプロジェクト、独立した Git リポジトリ、初回コミットのいずれかがない場合は作業を開始せず報告する。エージェントは git init を実行しない。</li>
+<li>以下の MUST は必須、SHOULD は原則採用、LATER は今回の必須範囲外。Phase 1 の引き継ぎ条件を確認し、エージェントは引き継ぎ確認後、まず Phase 1.5（§0.1）の設計 README を作成・コミットし、その後 Phase 2 の準備（§4.2〜4.3）から Phase 2〜4、続けて Phase 5〜6 を実施する。完成の判断は §13 に従う。</li>
+<li>Elixir / Erlang はプロジェクトの <code>mise.toml</code> に従う。必要なら <code>mise install</code> で指定済みバージョンを取得し、以後の Mix コマンドは mise を有効にしたシェル、または <code>mise exec -- mix ...</code> で実行する。依存関係に不整合がある場合は理由を報告し、無断でバージョンを変更しない。</li>
+<li>コード断片は API 契約を示す参考実装であり、ファイルにそのまま貼れば全て動くという意味ではない。依存ライブラリの実際のバージョン・型・戻り値を確認し、コンパイルとテストで検証すること。</li>
+<li>仕様に不明点がある場合は、セキュリティを緩める変更を避け、最小の判断で進める。判断理由、仕様との差分、実行できなかった検証を最終報告と README に記録する。</li>
+<li>既存の認証ライブラリ・暗号実装を自作しない。Wax を実際に使うこと。テストを通すために署名検証や CSRF を無効化しない。テスト用の代替 verifier は本番設定に混入させない。</li>
+<li>外部サービスへのデプロイ、リポジトリ公開、push、課金、有効な認証情報の収集は依頼範囲外。ローカル実装・検証に留める。</li>
+</ul>
+<h3 id="readme-first">0.1 Phase 1.5 — README による設計の先行作成と継続更新（エージェント）</h3>
+<p><strong>MUST: ユーザーの Phase 1 と初回コミットを引き継いだ直後、機能実装・依存追加・DB 準備に着手する前に、日本語の README.md を作成する。</strong> 本書の §1〜§12 と生成済みプロジェクトを読み、現時点の設計案をリポジトリ直下の <code>README.md</code> にまとめる。生成時の README の有用な情報は日本語で統合する。初版は「実装予定」と明記し、実装済みと混同しない。最初のエージェントコミットは <code>docs: add initial architecture design</code> とし、承認待ちを挟まず Phase 2 に進む。</p>
+<p>README は実装と並走する設計文書（Living Documentation）とする。本 HTML は当初の実装仕様であり、README はリポジトリ内の現行設計の参照先とする。仕様変更を無断で正当化するものではない。</p>
+<table><thead><tr><th>README の章</th><th>記載事項（日本語）</th></tr></thead><tbody>
+<tr><td>概要・目的・非目標</td><td>機能範囲、Rails 版・wax_demo との関係、学習目的</td></tr>
+<tr><td>技術スタック・起動方法</td><td>mise 固定版、依存関係、DB、実行・テスト手順。未検証手順は明記</td></tr>
+<tr><td>アーキテクチャ</td><td>概念図、モジュール依存図、各モジュールの責務・依存方向、永続状態と一時状態の境界</td></tr>
+<tr><td>データモデル</td><td>ER 図、主要カラム、PK / FK / UNIQUE、User Handle と Credential ID の区別、公開鍵の保存形式</td></tr>
+<tr><td>WebAuthn の処理フロー</td><td>Register（新規登録）と Auth（ログイン）の独立したシーケンス図、開始・完了 API、失敗時の扱い</td></tr>
+<tr><td>設計上の判断・制約</td><td>Challenge の単回消費、Session・CSRF、所有権、カウンタ、DB トランザクション、単一ノード前提、復旧等の非目標</td></tr>
+<tr><td>検証・変更履歴</td><td>実装状況、テスト結果、未検証事項、主要な設計変更の理由</td></tr>
+</tbody></table>
+<p><strong>図は Mermaid のコードフェンスを README.md に直接記述する。</strong> GitHub 上で閲覧・レビューでき、Git の差分で追跡できる形式とする。外部画像生成サービスや実行時 CDN は不要。以下の5図を最低限含める。図中の説明は日本語、API・モジュール名・カラム名などの識別子は実装と一致させる。以下は初版のたたき台であり、実際のコードに合わせて更新する。</p><p><strong>概念図：WebAuthn の信頼境界・状態の所在</strong></p><pre><code class="language-mermaid">flowchart LR
+  subgraph Client[クライアント側]
+    B[ブラウザ]
+    A[認証器・パスキー管理基盤]
+    B &lt;--&gt;|WebAuthn API| A
+    A --- K[秘密鍵：RP には送らない]
+  end
+  B &lt;--&gt;|HTTP JSON・Cookie| RP[Phoenix / RP]
+  RP --&gt; W[Wax：署名・登録データの検証]
+  RP --&gt; DB[(PostgreSQL：ユーザー・公開鍵)]
+  RP --&gt; C[GenServer：一時 Challenge]
+</code></pre><p><strong>モジュール依存図：アプリケーション内の責務境界</strong></p><pre><code class="language-mermaid">flowchart TD
+  B[ブラウザ / HEEx・JS] --&gt; R[Router・Plugs]
+  R --&gt; U[UserAuth：Session・認可]
+  R --&gt; H[Controllers：HTTP 変換]
+  H --&gt; P[Passkeys：ユースケース]
+  H --&gt; U
+  U --&gt; AC[Accounts：永続化・所有権]
+  U --&gt; CS[ChallengeStore：TTL・単回消費]
+  P --&gt; AC
+  P --&gt; WA[WebAuthn：Wax adapter]
+  P --&gt; CS
+  AC --&gt; DB[(PostgreSQL / Ecto)]
+  WA --&gt; W[Wax]
+</code></pre><p><strong>データモデル：ER 図</strong></p><pre><code class="language-mermaid">erDiagram
+  users ||--o{ credentials : "所有する"
+  users {
+    bigint id PK
+    string username UK
+    bytea webauthn_id UK
+    timestamp inserted_at
+    timestamp updated_at
+  }
+  credentials {
+    bigint id PK
+    bigint user_id FK
+    bytea external_id UK
+    bytea public_key
+    bigint sign_count
+    string nickname
+    timestamp inserted_at
+    timestamp updated_at
+  }
+</code></pre><p><strong>Register：新規登録のシーケンス図</strong></p><pre><code class="language-mermaid">sequenceDiagram
+  participant B as ブラウザ
+  participant H as RegistrationController / UserAuth
+  participant P as Passkeys
+  participant C as ChallengeStore
+  participant W as WebAuthn / Wax
+  participant D as Accounts / PostgreSQL
+  participant A as 認証器
+  B-&gt;&gt;H: POST /registration (username)
+  H-&gt;&gt;P: 登録開始
+  P-&gt;&gt;D: ユーザー名の形式・重複確認
+  P-&gt;&gt;P: User Handle を生成
+  P-&gt;&gt;W: 登録 Challenge・Options 生成
+  P-&gt;&gt;C: nonce・目的に束縛して保存
+  P--&gt;&gt;H: Options・参照 ID
+  H--&gt;&gt;B: Options JSON・Cookie
+  B-&gt;&gt;A: navigator.credentials.create()
+  A--&gt;&gt;B: 登録データ・公開鍵を含む応答
+  B-&gt;&gt;H: POST /registration/callback
+  H-&gt;&gt;P: 登録完了
+  P-&gt;&gt;C: 照合・単回消費
+  P-&gt;&gt;W: Wax.register・ID 整合性確認
+  alt 検証成功・DB 保存成功
+    P-&gt;&gt;D: User と Credential を同一 transaction で保存
+    D--&gt;&gt;P: User
+    P--&gt;&gt;H: 成功
+    H-&gt;&gt;H: 旧 Challenge 破棄・Session 更新
+    H--&gt;&gt;B: 201・ログイン Cookie
+  else 検証または保存失敗
+    P--&gt;&gt;H: エラー
+    H--&gt;&gt;B: 4xx 等・ログインしない
+  end
+</code></pre><p><strong>Auth：Username-first ログインのシーケンス図</strong></p><pre><code class="language-mermaid">sequenceDiagram
+  participant B as ブラウザ
+  participant H as SessionController / UserAuth
+  participant P as Passkeys
+  participant C as ChallengeStore
+  participant W as WebAuthn / Wax
+  participant D as Accounts / PostgreSQL
+  participant A as 認証器
+  B-&gt;&gt;H: POST /session (username)
+  H-&gt;&gt;P: 認証開始
+  P-&gt;&gt;D: User・所有 Credential 取得
+  P-&gt;&gt;W: 認証 Challenge・許可 Credential 生成
+  P-&gt;&gt;C: nonce・目的・user_id に束縛して保存
+  P--&gt;&gt;H: Options・参照 ID
+  H--&gt;&gt;B: Options JSON・Cookie
+  B-&gt;&gt;A: navigator.credentials.get()
+  A--&gt;&gt;B: Assertion・署名
+  B-&gt;&gt;H: POST /session/callback
+  H-&gt;&gt;P: 認証完了
+  P-&gt;&gt;C: 照合・単回消費
+  P-&gt;&gt;W: Wax.authenticate・署名検証
+  alt 検証成功・DB 再確認成功
+    P-&gt;&gt;D: 所有権・公開鍵・User Handle・カウンタ再確認と更新
+    D--&gt;&gt;P: User
+    P--&gt;&gt;H: 成功
+    H-&gt;&gt;H: 旧 Challenge 破棄・Session 更新
+    H--&gt;&gt;B: 200・ログイン Cookie
+  else 認証失敗
+    P--&gt;&gt;H: エラー
+    H--&gt;&gt;B: 401 等・ログインしない
+  end
+</code></pre><p>ER 図の多重度は DB 上の関係を表す。正常な登録済み User は最低1つの Credential を所有するという業務制約、最後の Credential 削除禁止、User Handle の不変性、sign_count の範囲は図の直後の文章で説明する。シーケンス図には開始時の拒否（無効なユーザー名・Credential 不在等）、期限切れ・リプレイ・失敗時に Session を発行しないことも注記する。</p>
+<p><strong>言語方針（MUST）:</strong> README、プロジェクト独自の設計文書、ソースコード・設定・テスト・スクリプトの説明コメント、<code>@moduledoc</code> / <code>@doc</code> は日本語で記述する。生成済みのプロジェクト管理下の英語説明コメントも、必要なものは日本語化し、不要なものは削除する。識別子、標準 API 名、ライブラリ名、ライセンス・第三者コードは改変対象外。コメントは処理の逐語的説明ではなく、設計判断・不変条件・セキュリティ上の理由を中心にする。Git コミット件名は既存方針の Conventional Commits（英語例）のままでよい。</p>
+<p><strong>更新ルール（MUST）:</strong> 実装中にモジュールの責務、依存方向、データモデル、API、認証フロー、セキュリティ方針、実行手順が変わる場合は、該当 README の文章と Mermaid 図をその変更のコミットに含める。実装と図を異なるコミットに放置しない。軽微な判断は理由を記録して自律的に進め、重大な仕様変更は §0.2 に従い人間に確認する。進捗・検証結果は事実に合わせて更新する。最終コミットでコード・Router・Migration と README の整合性を点検し、Mermaid の構文を確認する。レンダラーを使用できなければその制約を明記する。</p><h3 id="git-policy">0.2 自律実行と Git コミット方針</h3>
+<p><strong>MUST:</strong> Phase 1.5〜6 は原則として承認待ちを挟まず連続実行する。一方、Git 履歴は学習・レビューのために責務単位で分割する。開始時に下記を基にコミット計画を作成し、依存順序を調整してよい。各コミットの実装と基本テストは同じコミットに含める。設計変更があれば README の更新も同じコミットに含める。</p>
+<table><thead><tr><th>#</th><th>コミット例</th><th>担当</th></tr></thead><tbody>
+<tr><td>1</td><td><code>chore: initialize Phoenix project</code></td><td>人間</td></tr>
+<tr><td>2</td><td><code>docs: add initial architecture design</code></td><td>AI（Phase 1.5）</td></tr><tr><td>3</td><td><code>chore: configure Wax and PostgreSQL</code></td><td>AI</td></tr>
+<tr><td>4</td><td><code>feat: add user and credential schemas</code></td><td>AI</td></tr>
+<tr><td>5</td><td><code>feat: implement challenge store</code></td><td>AI</td></tr>
+<tr><td>6</td><td><code>feat: implement session management</code></td><td>AI</td></tr>
+<tr><td>7</td><td><code>feat: implement WebAuthn registration</code></td><td>AI</td></tr>
+<tr><td>8</td><td><code>feat: implement WebAuthn authentication</code></td><td>AI</td></tr>
+<tr><td>9</td><td><code>feat: add registration and login pages</code></td><td>AI</td></tr>
+<tr><td>10</td><td><code>feat: implement credential management</code></td><td>AI</td></tr>
+<tr><td>11</td><td><code>test: cover WebAuthn security scenarios</code></td><td>AI</td></tr>
+<tr><td>12</td><td><code>docs: finalize README and verification results</code></td><td>AI</td></tr>
+</tbody></table>
+<p>各コミット前に <code>mise exec -- mix format</code>（対象ファイル）、<code>mise exec -- mix format --check-formatted</code>、<code>mise exec -- mix compile --warnings-as-errors</code>、関連テスト、<code>git diff --check</code>、ステージ済み差分確認を実施する。可能な限り各コミットで全テストを通す。依存関係・DB 構築の制約で実行できない検証は明記し、成功したと偽らない。ルーティングや Session などの依存は先に整えるか、一緒にコミットして中間状態を壊さない。必要なら粒度を調整する。README のみの初回コミットでは Git 差分・記述の整合性・Mermaid 構文を確認し、DB に依存する検証は Phase 2 に回す。</p>
+<p>変更ファイルを明示的にステージし、ユーザーの変更・秘密情報・生成物を混入させない。既存履歴の amend、rebase、squash、reset、強制操作、push は禁止。通常のローカルコミットは承認待ち不要。重大な認証方式・データモデル・責務境界の変更、既存作業との衝突、解消不能な検証失敗が発生した場合のみ停止して判断を求める。最終報告にコミット SHA・件名・検証結果を含める。</p>
+<h2 id="section-1">1. ゴールとスコープ</h2>
+<p><a href="https://github.com/cedarcode/webauthn-rails-demo-app">Rails版</a> のように、ユーザー名とパスキーで新規登録・ログインできる Web アプリを Elixir/Phoenix で再構築する。Rails の逐語的な移植ではなく、Phoenix の Context、Ecto、Plug、OTP を活用する。既存 <a href="https://github.com/tanguilp/wax_demo">wax_demo</a> は Wax の利用例として参照するが、フォークはしない。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>機能</th>
+<th>優先度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F01</td>
+<td>ユーザー名とパスキーで新規登録、成功後ログイン</td>
+<td>MUST / MVP</td>
+</tr>
+<tr>
+<td>F02</td>
+<td>ユーザー名指定のパスキー認証</td>
+<td>MUST / MVP</td>
+</tr>
+<tr>
+<td>F03</td>
+<td>ログイン必須のマイページ、ログアウト</td>
+<td>MUST / MVP</td>
+</tr>
+<tr>
+<td>F04</td>
+<td>自分のパスキー一覧・追加・削除</td>
+<td>MUST / Phase 5</td>
+</tr>
+<tr>
+<td>F05</td>
+<td>最後のパスキーの削除禁止、直近認証の要求</td>
+<td>MUST / Phase 5</td>
+</tr>
+<tr>
+<td>F06</td>
+<td>Username-less 認証、条件付き UI / autofill</td>
+<td>LATER</td>
+</tr>
+<tr>
+<td>F07</td>
+<td>アカウント復旧、メール検証、管理者、2FA、複数RP</td>
+<td>LATER</td>
+</tr>
+</tbody>
+</table>
+<p><strong>非目標:</strong> 完全な商用認証基盤、外部 IDP、LiveView 必須化、SPA、Redis、マイクロサービス化。本人の実在性は証明しない。ユーザー名を先に登録した者がその名前を取得するオープン登録方式とする。</p>
+<h3 id="subsection-0">1.1 wax_demo との違い</h3>
+<table>
+<thead>
+<tr>
+<th>観点</th>
+<th>wax_demo（参照実装）</th>
+<th>本プロジェクト（設計決定）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目的</td>
+<td>WebAuthn の動作例</td>
+<td>一般的な Web アプリ認証の学習</td>
+</tr>
+<tr>
+<td>永続化</td>
+<td>DETS</td>
+<td>PostgreSQL + Ecto</td>
+</tr>
+<tr>
+<td>セッション</td>
+<td>ETS</td>
+<td>Phoenix / Plug Cookie Session</td>
+</tr>
+<tr>
+<td>登録</td>
+<td>既存デモ固有の導線</td>
+<td>最初からパスワードレス</td>
+</tr>
+<tr>
+<td>User Handle</td>
+<td>デモの実装に依存</td>
+<td>User 単位で不変・一意</td>
+</tr>
+<tr>
+<td>Challenge</td>
+<td>デモの実装に依存</td>
+<td>OTP プロセスで TTL と単回消費を明示</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>既存 Phoenix テンプレート</td>
+<td>現行 Phoenix / HEEx / 素の JS</td>
+</tr>
+<tr>
+<td>認証</td>
+<td>デモの複数方式</td>
+<td>まず Username-first、後から拡張</td>
+</tr>
+</tbody>
+</table>
+<h2 id="section-2">2. 技術スタックと設計決定</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>選定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>アプリ名</td>
+<td><code>webauthn_passkey_demo</code> / <code>WebauthnPasskeyDemo</code> / <code>WebauthnPasskeyDemoWeb</code></td>
+</tr>
+<tr>
+<td>DB 名（Phoenix 標準）</td>
+<td><code>webauthn_passkey_demo_dev</code> / <code>webauthn_passkey_demo_test</code>（テストのパーティション利用時は末尾にパーティション番号）</td>
+</tr>
+<tr>
+<td>Elixir / OTP</td>
+<td>生成時点の最新安定版を mise で管理。確認時点の Elixir 1.20.5（OTP 29 対応ビルド）+ OTP 29 系。実際のバージョンを <code>mise.toml</code> に固定し README に記載。Wax を含む依存の互換性は Phase 2 でコンパイル・テストにより確認</td>
+</tr>
+<tr>
+<td>Phoenix</td>
+<td>生成時点の最新安定版。2026-12-13 の公式 HexDocs 確認値は Phoenix / phx_new 1.8.18。最新の生成ツールで生成し、依存の実バージョンを <code>mix.lock</code> に固定</td>
+</tr>
+<tr>
+<td>DB</td>
+<td>PostgreSQL 17、Ecto、Postgrex（生成時の依存を使用）</td>
+</tr>
+<tr>
+<td>WebAuthn</td>
+<td>Hex パッケージ <code>wax_</code>、Elixir モジュール <code>Wax</code>、基準 0.7.2</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>Controller + HEEx + esbuild / JavaScript。LiveView は生成されても本機能には使わない</td>
+</tr>
+<tr>
+<td>セッション</td>
+<td>Plug.Session の署名付き Cookie、ログイン時更新、短い絶対有効期限</td>
+</tr>
+<tr>
+<td>Challenge</td>
+<td>supervised GenServer、単一ノード、メモリ内 TTL 120 秒</td>
+</tr>
+<tr>
+<td>テスト</td>
+<td>ExUnit / ConnCase / DataCase、ブラウザでの実機確認または Chromium 仮想 Authenticator</td>
+</tr>
+</tbody>
+</table>
+<p><strong>理由:</strong> WebAuthn プロトコルと Phoenix の固有機能を分離して理解する。<code>phx.gen.auth</code> は使用せず、Cookie Session の基本を自分で実装する。公開用途に移行する場合は §12 の追加要件が必要。</p>
+<h2 id="section-3">3. アーキテクチャと責務</h2>
+<div aria-label="アーキテクチャ図" class="architecture"><div class="node top">Browser / HEEx + JS<br/><small>navigator.credentials.create / get</small></div><div class="arrow">↓ ↑ HTTPS / HTTP (localhost)</div><div class="node">Router → Plugs → Controllers<br/><small>CSRF・Session・HTTP変換・認可</small></div><div class="arrow">↓ use case</div><div class="node core">Passkeys<br/><small>登録 / 認証 / 追加のオーケストレーション</small></div><div class="arrow">↓ 依存</div><div class="nodes"><div class="node">Accounts<br/><small>Ecto / 永続化</small></div><div class="node">WebAuthn<br/><small>Wax adapter / JSON変換</small></div><div class="node">ChallengeStore<br/><small>OTP / TTL / consume</small></div></div><div class="nodes"><div class="node storage">PostgreSQL</div><div class="node storage">Wax</div><div class="node storage">GenServer state</div></div></div>
+<table>
+<thead>
+<tr>
+<th>モジュール</th>
+<th>責務・境界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WebauthnPasskeyDemo.Accounts</code></td>
+<td>User / Credential の読み書き、DB 制約、所有権、トランザクション、カウンタ更新</td>
+</tr>
+<tr>
+<td><code>WebauthnPasskeyDemo.Passkeys</code></td>
+<td>Ceremony の開始・完了、ChallengeStore と WebAuthn と Accounts の連携。HTTP 非依存</td>
+</tr>
+<tr>
+<td><code>WebauthnPasskeyDemo.WebAuthn</code></td>
+<td>Wax の adapter、options 生成、デコード、検証結果のドメイン値への変換。Repo / Conn 非依存</td>
+</tr>
+<tr>
+<td><code>WebauthnPasskeyDemo.ChallengeStore</code></td>
+<td>一時状態、単回消費、期限、ブラウザとの束縛。DB / Conn 非依存</td>
+</tr>
+<tr>
+<td><code>WebauthnPasskeyDemoWeb.UserAuth</code></td>
+<td>Session、current_user、ログイン必須判定、直近認証判定</td>
+</tr>
+<tr>
+<td><code>RegistrationController</code></td>
+<td>登録ページ、登録開始 / 完了 HTTP API</td>
+</tr>
+<tr>
+<td><code>SessionController</code></td>
+<td>ログインページ、認証開始 / 完了、ログアウト</td>
+</tr>
+<tr>
+<td><code>CredentialController</code></td>
+<td>一覧、追加開始 / 完了、削除</td>
+</tr>
+<tr>
+<td><code>PageController</code></td>
+<td>トップページ、ログイン後ページ</td>
+</tr>
+</tbody>
+</table>
+<p>依存方向は <code>Web → Passkeys → Accounts / WebAuthn / ChallengeStore</code>。Controller から Ecto や Wax を直接操作しない。<code>Accounts</code> は <code>Passkeys</code> を参照しない。機能が小さいためインターフェース抽象化は verifier のテスト境界に限定し、過剰なレイヤー分割を行わない。</p>
+<h3 id="subsection-1">3.1 主要ファイル</h3>
+<pre><code class="language-text">webauthn_passkey_demo/
+├── mise.toml                  # ユーザー作成・バージョン固定
+├── compose.yaml               # エージェント作成（必要時）
+├── mix.exs / mix.lock / README.md
+├── config/{config,dev,test,runtime}.exs
+├── assets/js/{app,webauthn}.js
+├── lib/webauthn_passkey_demo/
+│   ├── application.ex
+│   ├── repo.ex
+│   ├── accounts.ex
+│   ├── accounts/{user,credential}.ex
+│   ├── passkeys.ex
+│   ├── web_authn.ex
+│   └── challenge_store.ex
+├── lib/webauthn_passkey_demo_web/
+│   ├── router.ex / endpoint.ex / user_auth.ex
+│   ├── controllers/
+│   │   ├── registration_controller.ex
+│   │   ├── registration_html.ex
+│   │   ├── registration_html/new.html.heex
+│   │   ├── session_controller.ex
+│   │   ├── session_html.ex
+│   │   ├── session_html/new.html.heex
+│   │   ├── credential_controller.ex
+│   │   ├── credential_html.ex
+│   │   ├── credential_html/index.html.heex
+│   │   └── page_controller.ex / page_html/*
+│   └── components/layouts/*
+├── priv/repo/migrations/*
+└── test/
+    ├── webauthn_passkey_demo/{accounts,passkeys,web_authn,challenge_store}_test.exs
+    ├── webauthn_passkey_demo_web/controllers/*_test.exs
+    └── support/*
+</code></pre>
+<h2 id="section-4">4. Phase 1 — ユーザーによるプロジェクト生成 / 引き継ぎ</h2>
+<p><strong>担当: ユーザー（人間）。</strong> mise の導入から <code>phx.new</code> による生成、依存取得、プロジェクト単位のバージョン固定、Git 初期化と初回コミットまでをユーザーが実行する。DB 起動、Wax の追加、アプリの起動確認は引き継ぎ後のエージェント担当とする。</p>
+<h3 id="phase1-user">4.1 ユーザーが実行する手順</h3>
+<p>mise がない場合は <a href="https://mise.jdx.dev/installing-mise.html">公式の導入手順</a> に従う。以下は Bash / Zsh を前提とする（Windows は WSL2 等）。Erlang は環境によりビルド用依存が必要となる。Elixir の OTP suffix と Erlang の major を一致させること。2026-12-13 に確認した Elixir 最新安定版は 1.20.5（OTP 27〜29 対応）、Phoenix の公式 HexDocs は 1.8.18。実行時に最新安定版を再確認し、RC / beta / nightly は採用しない。</p>
+<pre><code class="language-bash"># Bash / Zsh（Linux・macOS・WSL2）
+# mise が未導入の場合は公式インストール手順を参照
+mise --version
+
+# 実行時点の最新安定版と利用可能な OTP ビルドを確認
+mise latest elixir
+mise latest erlang
+mise ls-remote elixir 1.20.5
+
+# 2026-12-13 の選定例。新しい安定版が出ていれば
+# Elixir と対応する OTP major をセットで更新する。
+ELIXIR_VERSION=1.20.5-otp-29
+OTP_VERSION="$(mise latest erlang@29)"
+
+# 親ディレクトリで実行（グローバル設定は変更しない）
+mise install "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION"
+mise exec "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION" -- elixir -v
+
+# mise 管理下の Elixir に Hex / Rebar / 最新 phx_new を導入
+mise exec "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION" -- mix local.hex --force
+mise exec "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION" -- mix local.rebar --force
+mise exec "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION" -- mix archive.install hex phx_new --force
+mise exec "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION" -- mix phx.new --version
+
+# プロジェクト生成（ユーザーが実行）
+mise exec "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION" -- mix phx.new webauthn_passkey_demo --database postgres --no-mailer --install
+cd webauthn_passkey_demo
+
+# プロジェクト単位で実バージョンを固定（出力先を明示）
+mise use --path ./mise.toml --pin \
+  "erlang@$OTP_VERSION" "elixir@$ELIXIR_VERSION"
+cat mise.toml
+mise config ls
+mise current
+mise exec -- elixir -v
+mise exec -- mix phx.new --version
+mise exec -- mix hex.info phoenix
+mise exec -- mix deps
+</code></pre>
+<p><code>mix archive.install hex phx_new --force</code> はバージョン指定なしで最新安定版のインストーラを取得する。生成された <code>mix.exs</code> の Phoenix 制約と <code>mix.lock</code> の解決バージョンを確認する。最新の安定版が制約内なのに古い場合は、生成段階で <code>mise exec -- mix deps.update phoenix</code> を実行して再確認する。制約外・互換性問題がある場合は強制更新せず原因を確認する。</p>
+<p><code>mise.toml</code> は <code>mise use --path ./mise.toml --pin</code> で生成したものを保存する。既存の <code>.tool-versions</code> がある場合、出力先を省略するとそちらが更新されることがあるため、<code>--path</code> を必ず指定する。<code>.tool-versions</code> が存在する場合は内容を確認し、Elixir / Erlang 以外の設定も必要なら <code>mise.toml</code> に移行する。すべての必要な設定を移行したことを確認してから <code>.tool-versions</code> を削除し、<code>mise config ls</code>、<code>mise current</code>、<code>mise exec -- elixir -v</code> で再確認する。<code>erlang</code> と <code>elixir</code> は実バージョンに固定する。<code>latest</code> のまま共有せず、<code>mix.lock</code> も保持する。これにより最新安定版から開始しつつ、エージェントや別環境で同一構成を再現する。</p>
+<h4 id="phase1-git">Git 初期化・初回コミット（ユーザー）</h4>
+<p>プロジェクトルート（<code>webauthn_passkey_demo/</code>）で実行する。既存の親リポジトリに誤ってコミットしないこと。すでに当該ディレクトリに Git が初期化されている場合は <code>git init</code> を省略する。本書をプロジェクト内で共有する場合は、初回コミット前に <code>docs/phoenix_webauthn_implementation_spec_v1.5.html</code> として配置する（またはプロジェクト外でエージェントに渡す）。</p>
+<pre><code class="language-bash"># プロジェクトルートで実行
+pwd
+# Git が未初期化の場合のみ
+git init -b main
+
+# リポジトリのルートが現在のディレクトリであることを確認
+git rev-parse --show-toplevel
+git status --short
+git config user.name
+git config user.email
+
+# .gitignore と対象ファイルを確認してからステージ
+git add .
+git diff --cached --stat
+git diff --cached
+git commit -m "chore: initialize Phoenix project"
+
+# 引き継ぎ前の確認（status の出力が空なら clean）
+git log -1 --oneline
+git status --short
+</code></pre>
+<p>Git のユーザー名・メールアドレスが未設定ならユーザー自身が設定する。<code>mise.toml</code>、<code>mix.lock</code>、生成されたソースと設定、<code>.gitignore</code> を初回コミットに含める。秘密情報、<code>deps/</code>、<code>_build/</code> 等は含めない。リモート登録・push は不要。</p>
+<h3 id="phase1-handoff">4.2 引き継ぎ条件 / Phase 1.5 → Phase 2（エージェント）</h3>
+<p>ユーザーは生成済み <code>webauthn_passkey_demo/</code> と本書をエージェントに渡す。Phase 1 の完了は <code>mix.exs</code>、<code>mix.lock</code>、<code>mise.toml</code>、生成済み <code>lib/</code> と <code>config/</code> が存在し、生成コマンドが成功していること。<code>mix.exs</code> の <code>app: :webauthn_passkey_demo</code> と生成された <code>WebauthnPasskeyDemo</code> / <code>WebauthnPasskeyDemoWeb</code> の名前空間を確認し、既存プロジェクトを再生成しない。さらに、プロジェクトルートに独立した Git リポジトリがあり、初回コミット済みで、作業ツリーが clean であること。DB の作成・起動はこの段階では不要。</p>
+<pre><code class="language-bash">git rev-parse --show-toplevel
+git rev-parse --verify HEAD
+git log -1 --oneline
+git status --short
+# 上記の引き継ぎ条件を満たすことを確認
+# §0.1 の日本語 README を作成し、図・差分を確認してコミット
+git add README.md
+git diff --cached --check
+git diff --cached
+git commit -m "docs: add initial architecture design"
+# README の初版コミット後に Phase 2 へ進む
+mise install
+mise exec -- elixir -v
+mise exec -- mix --version
+mise exec -- mix deps.get
+docker compose version
+</code></pre>
+<p>以降は既存プロジェクトを編集する。先に §0.1 の README 初版を作成・コミットする。以下の依存追加・DB 準備・設定はその後の Phase 2 の作業とする。既存の Compose / DB 設定があれば再利用し、上書きしない。環境に問題があれば記録し、ユーザーの mise バージョンを無断で変更しない。</p>
+<p><code>mix.exs</code> の <code>deps/0</code> に以下を追加する（パッケージ名は <code>wax_</code>）。</p>
+<pre><code class="language-elixir">{:wax_, "~&gt; 0.7.2"}
+</code></pre>
+<p><code>compose.yaml</code>（開発専用。パスワードを本番に流用しない）:</p>
+<pre><code class="language-yaml">services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  pgdata:
+</code></pre>
+<pre><code class="language-bash">docker compose up -d --wait
+mise exec -- mix deps.get
+mise exec -- mix ecto.create
+mise exec -- mix ecto.migrate
+mise exec -- mix phx.server
+</code></pre>
+<p>開発用 DB 設定は Phoenix の生成値と Compose を合わせる。標準の DB 名は <code>webauthn_passkey_demo_dev</code> と <code>webauthn_passkey_demo_test</code>（テストパーティションによる接尾辞は維持）とする。テストは別 DB を使う。既存 PostgreSQL がある場合はポート衝突を解消する。<code>http://localhost:4000</code> を使い、<code>127.0.0.1</code> と混在させない。実機のスマホで LAN IP にアクセスする場合は localhost 例外が適用されないため、有効な HTTPS と一致する RP 設定が別途必要。</p>
+<h3 id="subsection-2">4.3 設定（エージェント / Phase 2 準備）</h3>
+<p><code>config/dev.exs</code> と <code>config/test.exs</code> には環境別の値を置く。Wax の実際の設定 API を依存ソースで確認するため、アプリ独自の設定を読み取り、明示的に options として渡す方針とする。</p>
+<pre><code class="language-elixir">config :webauthn_passkey_demo, :webauthn,
+  origin: "http://localhost:4000",
+  rp_id: "localhost",
+  rp_name: "Phoenix WebAuthn Passkey Demo",
+  timeout: 120
+</code></pre>
+<p>Wax の <code>origin</code>、<code>rp_id</code>、<code>user_verification: "required"</code>、<code>timeout: 120</code> をサーバー側で固定する。登録時は <code>attestation: "none"</code>、<code>trusted_attestation_types: [:none]</code> を明示。ブラウザ timeout は 120_000 ms。対応アルゴリズムは ES256 (-7)、RS256 (-257) を基準とし、インストール版の <code>allowed_cose_algs</code> の型を調べてサーバー側でも許可リストを強制する（オプションが使えない場合は検証済み COSE map の alg を照合）。Origin / RP ID を Host ヘッダーや任意のクライアント値から決定しない。本番用環境変数は §12。</p>
+<h2 id="section-5">5. Phase 2 — データモデルと Accounts</h2>
+<div class="erd"><div class="entity"><strong>users</strong><div>PK id : bigint</div><div>UQ username : string</div><div>UQ webauthn_id : bytea</div><div>inserted_at / updated_at</div></div><div class="relation">1 ─── N</div><div class="entity"><strong>credentials</strong><div>PK id : bigint</div><div>FK user_id : bigint</div><div>UQ external_id : bytea</div><div>public_key : bytea</div><div>sign_count : bigint</div><div>nickname : string</div><div>inserted_at / updated_at</div></div></div>
+<pre><code class="language-bash">mix phx.gen.schema Accounts.User users \
+  username:string:unique webauthn_id:binary:unique
+mix phx.gen.schema Accounts.Credential credentials \
+  user_id:references:users external_id:binary:unique \
+  public_key:binary sign_count:integer nickname:string
+</code></pre>
+<p>生成されたファイルを以下の仕様に修正してから migrate する。</p>
+<table>
+<thead>
+<tr>
+<th>テーブル.カラム</th>
+<th>制約・形式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>users.id</td>
+<td>DB 内部 ID。ブラウザの User Handle と混同しない</td>
+</tr>
+<tr>
+<td>users.username</td>
+<td>NOT NULL、UNIQUE、ASCII <code>[a-z0-9_]{1,64}</code>。前後空白除去・小文字化して保存/検索。変更不可</td>
+</tr>
+<tr>
+<td>users.webauthn_id</td>
+<td>NOT NULL、UNIQUE、暗号学的乱数32バイト。User 単位で不変</td>
+</tr>
+<tr>
+<td>credentials.user_id</td>
+<td>NOT NULL、FK users、index、on_delete: delete_all</td>
+</tr>
+<tr>
+<td>credentials.external_id</td>
+<td>NOT NULL、グローバル UNIQUE、生の Credential ID バイナリ。1〜1023バイト</td>
+</tr>
+<tr>
+<td>credentials.public_key</td>
+<td>NOT NULL、Wax が返した COSE Key Map を ETF として保存。秘密鍵は保存しない</td>
+</tr>
+<tr>
+<td>credentials.sign_count</td>
+<td>NOT NULL、DB bigint、0〜4294967295、default 0、CHECK 制約</td>
+</tr>
+<tr>
+<td>credentials.nickname</td>
+<td>NOT NULL、1〜64文字、既定値 <code>Passkey</code></td>
+</tr>
+<tr>
+<td>timestamps</td>
+<td>生成された Ecto timestamps を使用</td>
+</tr>
+</tbody>
+</table>
+<p><code>User</code> に <code>has_many :credentials, Credential</code>、<code>Credential</code> に <code>belongs_to :user, User</code>。Changeset の検証と <code>unique_constraint</code>、<code>foreign_key_constraint</code>、<code>check_constraint</code> を整合させる。username と外部 ID は事前確認だけでなく DB 制約を最終判定とする。DB の <code>bytea</code> は Ecto <code>:binary</code>、DB bigint は Ecto <code>:integer</code> で扱う。</p>
+<p>COSE Key は Elixir の整数キーとバイナリ値を保持するため、JSON map へ直接変換しない。今回は ETF を採用する。</p>
+<pre><code class="language-elixir"># Wax の検証結果に含まれる Map だけを永続化
+binary = :erlang.term_to_binary(cose_key)
+# 自分の DB から取得した値だけを復元し、Map とアルゴリズムを検証
+cose_key = :erlang.binary_to_term(binary, [:safe])
+</code></pre>
+<p>不正な ETF はエラーとして扱う。クライアント入力を ETF として deserialize しない。将来の言語間移植では COSE/CBOR の保存形式への変更を検討する。</p>
+<h3 id="subsection-3">5.1 Accounts 関数契約</h3>
+<table>
+<thead>
+<tr>
+<th>関数</th>
+<th>戻り値・責務</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>normalize_username(input)</code></td>
+<td><code>{:ok, normalized}</code> / <code>{:error, :invalid_username}</code></td>
+</tr>
+<tr>
+<td><code>get_user(id)</code> / <code>get_user_by_username(name)</code></td>
+<td>User / nil（不正型でも例外にしない）</td>
+</tr>
+<tr>
+<td><code>list_credentials(user_id)</code></td>
+<td>所有する Credential のみ。安定順序</td>
+</tr>
+<tr>
+<td><code>register_user_with_credential(user_attrs, credential_attrs)</code></td>
+<td><code>{:ok, user}</code> / <code>{:error, reason}</code>。User と初回 Credential を <code>Ecto.Multi</code> 等で同一 transaction に保存</td>
+</tr>
+<tr>
+<td><code>add_credential(user_id, attrs)</code></td>
+<td><code>{:ok, credential}</code> / <code>{:error, reason}</code>。所有者を引数から決定</td>
+</tr>
+<tr>
+<td><code>complete_authentication(user_id, assertion)</code></td>
+<td><code>{:ok, user}</code> / <code>{:error, reason}</code>。所有権、現在の DB 状態、userHandle、sign_count を確認</td>
+</tr>
+<tr>
+<td><code>delete_credential(user_id, internal_id)</code></td>
+<td><code>:ok</code> / <code>{:error, :not_found \| :last_credential}</code></td>
+</tr>
+</tbody>
+</table>
+<p>更新系はロック順序を User 行 → Credential 行に統一する。<code>complete_authentication</code> は DB から対象 Credential を再取得し、削除済み・他ユーザー・検証時の公開鍵と相違するものを拒否する。パスキー追加/削除/認証完了を User 行の <code>FOR UPDATE</code> で直列化し、カウンタ更新は同一 transaction 内。初回登録は username / external_id の UNIQUE 制約で競合を処理する。</p>
+<h2 id="section-6">6. Phase 3 — ChallengeStore と登録</h2>
+<h3 id="subsection-4">6.1 ChallengeStore 契約</h3>
+<p>Challenge は Wax の struct を含むサーバー側の一時データであり、HTTP リクエストにそのまま出さない。Cookie には高エントロピーの <code>browser_nonce</code> と各 Ceremony の参照 ID のみ（ログイン後は user_id / authenticated_at も）を保持する。</p>
+<table>
+<thead>
+<tr>
+<th>関数</th>
+<th>振る舞い</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>issue(browser_nonce, purpose, payload)</code></td>
+<td>32バイト乱数を Base64URL 化した <code>ceremony_id</code> を返す。nonce と purpose の同一組の旧 entry を置換</td>
+</tr>
+<tr>
+<td><code>take(browser_nonce, purpose, ceremony_id)</code></td>
+<td>一致・未期限切れなら <code>{:ok, payload}</code> として atomically pop。それ以外は <code>{:error, :invalid_challenge}</code></td>
+</tr>
+<tr>
+<td><code>clear(browser_nonce)</code></td>
+<td>対象ブラウザの全 entry を消去</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>purpose は <code>:registration</code>、<code>:authentication</code>、<code>:credential_add</code> に限定。期限は120秒、単調時計で確認し、定期 sweep（例: 30秒）で期限切れを除去する。発行時にも期限切れを整理する。</li>
+<li>GenServer の <code>handle_call</code> 内で照合と削除を完結。正しい組の完了リクエストは検証成否にかかわらず消費し、再試行時は開始 API からやり直す。異なる nonce / purpose / ID は有効 entry を消費しない。</li>
+<li>上限を設定（例: 10,000件、上限時は503）。1ブラウザ・1purposeにつき1件。テスト可能な TTL を設定できるようにする。</li>
+<li><code>application.ex</code> の supervision tree に追加する。単一ノード前提、再起動すると進行中 Ceremony が失効する。DB のユーザーと Credential は消えない。</li>
+<li>Cookie の古いコピーを再送しても、置換済みまたは消費済み ID を復活させない。ログイン/ログアウト時は旧 nonce の entry を <code>clear</code> する。</li>
+</ul>
+<h3 id="subsection-5">6.2 新規登録のシーケンス</h3>
+<pre><code class="language-text">Browser                  Phoenix / Passkeys             Authenticator
+  | POST /registration (username)  |                          |
+  |                                | normalize / unique確認   |
+  |                                | user_handle生成          |
+  |                                | Wax challenge生成・保存  |
+  |&lt;--- creation options ---------|                          |
+  | navigator.credentials.create ----------------------------&gt;|
+  |&lt;-------------------- attestation / credential ------------|
+  | POST /registration/callback    |                          |
+  |                                | challenge消費             |
+  |                                | Wax.register / ID照合    |
+  |                                | DB transaction           |
+  |&lt;--- 201 / session cookie ------|                          |
+</code></pre>
+<ol>
+<li>未ログイン時のみ新規登録可能。ユーザー名正規化、形式検証、既存チェック。登録開始時には User を永続化しない。</li>
+<li><code>:crypto.strong_rand_bytes(32)</code> で User Handle 生成。Wax で challenge を生成。payload に username、webauthn_id、Wax challenge を格納。</li>
+<li>PublicKeyCredentialCreationOptions を JSON で返す。全バイナリ値は padding なし Base64URL。HTTP 契約は §9。</li>
+<li>ブラウザは <code>navigator.credentials.create</code> を実行し、結果の JSON を callback へ送る。</li>
+<li>callback では Session の参照 ID と nonce と目的を照合し Challenge を消費する。型・サイズ、credential type、Base64URL を検証する。</li>
+<li><code>Wax.register/3</code> を実行し、検証済み AuthenticatorData の Credential ID と <code>rawId</code> のデコード結果が一致すること、<code>id</code> と <code>rawId</code> が同じ識別子であることを確認。公開鍵、sign_count は検証済みデータのみから取得する。</li>
+<li>Accounts の transaction で User と Credential を登録。重複時は rollback しログインさせない。</li>
+<li>Cookie Session を更新し、新規 user_id を設定。成功 JSON を返す。</li>
+</ol>
+<h3 id="subsection-6">6.3 WebAuthn adapter の実装基準</h3>
+<pre><code class="language-elixir"># WebauthnPasskeyDemo.WebAuthn 内の例
+# common_opts/0 はアプリ設定から origin/rp_id/timeout/UV を返す。
+challenge = Wax.new_registration_challenge(
+  common_opts() ++ [attestation: "none", trusted_attestation_types: [:none]]
+)
+
+options = %{
+  challenge: Base.url_encode64(challenge.bytes, padding: false),
+  rp: %{id: challenge.rp_id, name: "Phoenix WebAuthn Passkey Demo"},
+  user: %{id: encode(user_handle), name: username, displayName: username},
+  pubKeyCredParams: [%{type: "public-key", alg: -7}, %{type: "public-key", alg: -257}],
+  authenticatorSelection: %{residentKey: "preferred", userVerification: "required"},
+  attestation: "none",
+  timeout: 120_000,
+  excludeCredentials: []
+}
+</code></pre>
+<p><code>encode/1</code> は Base64URL padding なし。<code>decode/1</code> は非文字列、非正規表現、過剰サイズ、復号エラーを <code>{:error, :invalid_payload}</code> に変換する。<code>clientDataJSON</code> は Base64URL を復号した元のバイト列を Wax に渡し、JSON 再エンコードしない。</p>
+<pre><code class="language-elixir"># 必要な型/サイズチェックと rawId のデコード後
+with {:ok, {auth_data, _attestation_result}} &lt;-
+       Wax.register(attestation_binary, client_data_raw, challenge) do
+  acd = auth_data.attested_credential_data
+  # rawIdとの一致、Map/alg/カウンタの検証を行う
+  {:ok, %{
+    external_id: acd.credential_id,
+    public_key: :erlang.term_to_binary(acd.credential_public_key),
+    sign_count: auth_data.sign_count
+  }}
+end
+</code></pre>
+<p>Wax の <code>{:error, exception}</code> を安定したアプリ内エラーに変換する。入力由来の parser 例外も必要な範囲で捕捉し、理由を内部ログに記録（生データは記録しない）。予期しないプログラミングエラーを成功扱いにしない。clientData の type・origin・challenge、RP ID hash、UP/UV 等は Wax による検証を必須にし、インストール版が crossOrigin を拒否するかも確認する。未対応の場合は raw clientData の追加検証で crossOrigin=true を拒否する。</p>
+<h2 id="section-7">7. Phase 4 — ログイン・Session</h2>
+<h3 id="subsection-7">7.1 認証シーケンス</h3>
+<pre><code class="language-text">Browser                  Phoenix / Passkeys             Authenticator
+  | POST /session (username)       |                          |
+  |                                | User / Credentials取得   |
+  |                                | Wax challenge生成・保存  |
+  |&lt;--- request options ----------|                          |
+  | navigator.credentials.get -------------------------------&gt;|
+  |&lt;------------------------ assertion / signature -----------|
+  | POST /session/callback         |                          |
+  |                                | challenge消費             |
+  |                                | Wax.authenticate          |
+  |                                | 所有者/handle/counter確認 |
+  |                                | DB commit                |
+  |&lt;--- 200 / session cookie ------|                          |
+</code></pre>
+<p>Username-first では user_id を開始時に確定する。該当する Credential がない場合は認証失敗。<strong>空の allow_credentials で認証を継続しない</strong>（Username-less フローになってしまう）。</p>
+<pre><code class="language-elixir"># credentials は Accounts から取得した対象Userのキー
+keys = Enum.map(credentials, fn c -&gt;
+  {c.external_id, decode_stored_cose_key!(c.public_key)}
+end)
+
+challenge = Wax.new_authentication_challenge(
+  common_opts() ++ [allow_credentials: keys]
+)
+
+options = %{
+  challenge: encode(challenge.bytes),
+  rpId: challenge.rp_id,
+  userVerification: "required",
+  timeout: 120_000,
+  allowCredentials: Enum.map(credentials, fn c -&gt;
+    %{type: "public-key", id: encode(c.external_id)}
+  end)
+}
+</code></pre>
+<p>Wax に渡す <code>allow_credentials</code> は <code>{raw credential_id, COSE map}</code> のリスト。Browser の <code>allowCredentials</code> は <code>{type, base64url id}</code> の JSON 配列。Challenge payload に開始時の user_id と許可された Credential のスナップショットを保存。</p>
+<pre><code class="language-elixir"># Base64URL復号後。client_data_rawは元のJSONバイト列。
+Wax.authenticate(
+  credential_id, authenticator_data_binary,
+  signature_binary, client_data_raw, challenge
+)
+# =&gt; {:ok, %Wax.AuthenticatorData{...}} | {:error, exception}
+</code></pre>
+<p>署名検証成功後、<code>userHandle</code> が null/欠落なら Username-first では許容し、存在するなら対象 User の <code>webauthn_id</code> と一致させる。<code>rawId</code> / <code>id</code> の整合性、開始時の許可リスト、現在の DB 上の所有権・公開鍵、カウンタを再確認する。userHandle だけで認証を成功させない。</p>
+<h3 id="subsection-8">7.2 sign_count のポリシー</h3>
+<p>WebAuthn の非増加カウンタは複製等のリスクシグナルであって、攻撃の確証ではない。本デモでは保守的に拒否する。同期パスキーでは 0 が継続することがある。</p>
+<table>
+<thead>
+<tr>
+<th>DB 保存値</th>
+<th>今回値</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>成功、0のまま</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1以上</td>
+<td>成功、更新</td>
+</tr>
+<tr>
+<td>1以上</td>
+<td>保存値より大</td>
+<td>成功、更新</td>
+</tr>
+<tr>
+<td>1以上</td>
+<td>保存値以下（0含む）</td>
+<td>失敗、更新なし。リスクイベントを記録</td>
+</tr>
+</tbody>
+</table>
+<p>比較と更新を単一トランザクションで実施。今回値が 0〜2^32-1 の範囲外なら拒否。バックアップ対応/並行認証では正規利用でも非増加が発生しうるため、商用では別途ポリシーを見直す。</p>
+<h3 id="subsection-9">7.3 UserAuth / Session</h3>
+<p>Phoenix の Cookie Session を使用。Cookie には秘密鍵、公開鍵一覧、Wax challenge、ユーザー名等を入れない。ログイン状態には user_id、authenticated_at（Unix秒）、browser_nonce を使用する。ログイン時に旧 nonce の challenge を破棄し、<code>configure_session(renew: true)</code> → <code>clear_session()</code> → 新規 nonce と user_id / 時刻の設定。CSRF token もログイン時に再生成されるよう <code>Plug.CSRFProtection.delete_csrf_token/0</code> を利用し、ブラウザは成功後フルページ遷移して新しい token を取得する。</p>
+<pre><code class="language-elixir"># UserAuth の骨格（補完すること）
+def log_in_user(conn, user) do
+  # 旧nonceのChallengeStore.clear / CSRF tokenの再生成
+  conn
+  |&gt; configure_session(renew: true)
+  |&gt; clear_session()
+  |&gt; put_session(:user_id, user.id)
+  |&gt; put_session(:authenticated_at, System.system_time(:second))
+  |&gt; put_session(:browser_nonce, new_nonce())
+end
+</code></pre>
+<p><code>fetch_current_user/2</code> は毎回 DB から User を取得し、絶対有効期限（8時間）、user_id の型、ユーザー存在を確認する。不正・期限切れは未認証扱いとしセッションを消去する。<code>require_authenticated_user/2</code> は HTML なら <code>/session/new</code> へ redirect、JSON なら401。<code>require_recent_auth/2</code> は5分以内の認証を要求する（追加・削除用）。ログアウトは POST/DELETE の CSRF 保護された操作で、ChallengeStore.clear、Cookie drop、CSRF token 消去を実施する。</p>
+<p>Cookie 設定: <code>http_only: true</code>、<code>same_site: "Lax"</code>、<code>max_age: 28_800</code>、HTTPS の本番では <code>secure: true</code>。開発は localhost HTTP のため false。生成された署名設定と <code>secret_key_base</code> を利用する。署名 Cookie は暗号化とは別物であり、デモでは非機密な参照値のみ保持する。</p>
+<p><strong>制約:</strong> 署名 Cookie 単独では盗まれた旧ログイン Cookie をサーバー側で即時失効できない。ログアウトは現在のブラウザの Cookie を破棄する方式。商用では DB-backed session token を必須にする（§12）。</p>
+<h2 id="section-8">8. Phase 5 — パスキー管理</h2>
+<p>ログイン後の <code>/credentials</code> に nickname、登録日時、内部 ID に紐づく削除ボタンを表示。公開鍵や外部 ID 全体を UI に表示しない。追加・削除には5分以内の直近認証を必須とする。期限を超えた場合は「ログアウト後、再ログインしてください」と案内する。別途 reauthentication ceremony を作るのは今回の範囲外。</p>
+<h3 id="subsection-10">8.1 追加</h3>
+<ul>
+<li><code>POST /credentials</code> で、ログインユーザーの既存 <code>webauthn_id</code> を使い登録 options を生成。新しい User Handle を作らない。<code>excludeCredentials</code> に既存 Credential の ID を全て指定し、同一 authenticator 上の重複作成を抑える。</li>
+<li>入力 nickname（省略時 Passkey）を検証し、Challenge payload に user_id、nickname、Wax challenge を保存。<code>purpose: :credential_add</code> を使用し新規登録フローと分離する。</li>
+<li>callback 時もログインと直近認証を確認。現在の user_id と payload の user_id を照合してから <code>Wax.register</code>。検証済み Credential を既存 User に追加する。グローバル UNIQUE 制約は維持。</li>
+<li>成功しても <code>authenticated_at</code> は更新しない。登録は既存 Credential による再認証とは異なる。</li>
+</ul>
+<h3 id="subsection-11">8.2 削除</h3>
+<p><code>DELETE /credentials/:id</code> の id は DB 内部 ID。ログインユーザーが所有する行のみ対象とする。他人の ID / 存在しない ID は404。User 行をロックして Credential 数を確認し、残り1件なら409。複数並行削除でも0件にならないよう同じロック手順を強制する。削除した Credential は以降の認証で利用できず、既に発行済みの Challenge でも DB 再照合により拒否する。</p>
+<h2 id="section-9">9. HTTP API 契約</h2>
+<p>HTML と JSON を同一 origin の <code>:browser</code> pipeline で提供する。Phoenix の <code>fetch_session</code> と <code>protect_from_forgery</code> を保持し、<code>accepts</code> を <code>['html', 'json']</code> ではなく Elixir の文字列リスト <code>["html", "json"]</code> に設定する。GET は表示のみ。Cookie Session / CSRF を外した <code>:api</code> pipeline を使わない。JSON API は <code>Accept: application/json</code> と <code>Content-Type: application/json</code> を要求し、POST/DELETE の CSRF token を検証する。全認証ページ/API に <code>Cache-Control: no-store</code> を付与する。</p>
+<table>
+<thead>
+<tr>
+<th>Method / Path</th>
+<th>Controller action</th>
+<th>認可</th>
+<th>成功</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET /</td>
+<td>PageController.home</td>
+<td>公開</td>
+<td>200 HTML</td>
+</tr>
+<tr>
+<td>GET /registration/new</td>
+<td>RegistrationController.new</td>
+<td>未認証</td>
+<td>200 HTML</td>
+</tr>
+<tr>
+<td>POST /registration</td>
+<td>RegistrationController.create</td>
+<td>未認証</td>
+<td>200 options</td>
+</tr>
+<tr>
+<td>POST /registration/callback</td>
+<td>RegistrationController.callback</td>
+<td>未認証</td>
+<td>201 result + session</td>
+</tr>
+<tr>
+<td>GET /session/new</td>
+<td>SessionController.new</td>
+<td>未認証</td>
+<td>200 HTML</td>
+</tr>
+<tr>
+<td>POST /session</td>
+<td>SessionController.create</td>
+<td>未認証</td>
+<td>200 options</td>
+</tr>
+<tr>
+<td>POST /session/callback</td>
+<td>SessionController.callback</td>
+<td>未認証</td>
+<td>200 result + session</td>
+</tr>
+<tr>
+<td>DELETE /session</td>
+<td>SessionController.delete</td>
+<td>認証済み</td>
+<td>200 JSON / 303 HTML</td>
+</tr>
+<tr>
+<td>GET /me</td>
+<td>PageController.me</td>
+<td>認証済み</td>
+<td>200 HTML</td>
+</tr>
+<tr>
+<td>GET /credentials</td>
+<td>CredentialController.index</td>
+<td>認証済み</td>
+<td>200 HTML</td>
+</tr>
+<tr>
+<td>POST /credentials</td>
+<td>CredentialController.create</td>
+<td>直近認証</td>
+<td>200 options</td>
+</tr>
+<tr>
+<td>POST /credentials/callback</td>
+<td>CredentialController.callback</td>
+<td>直近認証</td>
+<td>201 result</td>
+</tr>
+<tr>
+<td>DELETE /credentials/:id</td>
+<td>CredentialController.delete</td>
+<td>直近認証</td>
+<td>200 result / 303 HTML</td>
+</tr>
+</tbody>
+</table>
+<h3 id="subsection-12">9.1 Routing 例</h3>
+<pre><code class="language-elixir"># 生成済みの browser pipeline を編集する。
+# import WebauthnPasskeyDemoWeb.UserAuth を Router に追加。
+pipeline :authenticated do
+  plug :require_authenticated_user
+end
+pipeline :recent_auth do
+  plug :require_recent_auth
+end
+
+scope "/", WebauthnPasskeyDemoWeb do
+  pipe_through :browser
+  get "/", PageController, :home
+  get "/registration/new", RegistrationController, :new
+  post "/registration", RegistrationController, :create
+  post "/registration/callback", RegistrationController, :callback
+  get "/session/new", SessionController, :new
+  post "/session", SessionController, :create
+  post "/session/callback", SessionController, :callback
+end
+
+scope "/", WebauthnPasskeyDemoWeb do
+  pipe_through [:browser, :authenticated]
+  get "/me", PageController, :me
+  get "/credentials", CredentialController, :index
+  delete "/session", SessionController, :delete
+end
+
+scope "/", WebauthnPasskeyDemoWeb do
+  pipe_through [:browser, :authenticated, :recent_auth]
+  post "/credentials", CredentialController, :create
+  post "/credentials/callback", CredentialController, :callback
+  delete "/credentials/:id", CredentialController, :delete
+end
+</code></pre>
+<p><code>:browser</code> pipeline 内の <code>fetch_session</code> の後で <code>fetch_current_user</code> を実行する。登録/ログインはログイン中なら HTML では <code>/me</code> に redirect、JSON は409。開始時に browser_nonce を作り Cookie にセットし、purpose ごとの ceremony ID を保存する。完了時は該当セッションキーを削除し、ChallengeStore.take を呼び出す。Cookie が別ブラウザに渡らない限り別ブラウザから完了できない。</p>
+<h3 id="subsection-13">9.2 Request / Response の形式</h3>
+<p>開始 API の例（登録・認証で共通）:</p>
+<pre><code class="language-json">{"username":"alice"}
+</code></pre>
+<p>登録開始成功レスポンス（例示値。<code>challenge</code> と ID は実行時に生成）:</p>
+<pre><code class="language-json">{
+  "challenge": "BASE64URL_CHALLENGE",
+  "rp": {"name":"Phoenix WebAuthn Passkey Demo","id":"localhost"},
+  "user": {"id":"BASE64URL_USER_HANDLE","name":"alice","displayName":"alice"},
+  "pubKeyCredParams": [{"type":"public-key","alg":-7},{"type":"public-key","alg":-257}],
+  "authenticatorSelection": {"residentKey":"preferred","userVerification":"required"},
+  "attestation":"none",
+  "timeout":120000,
+  "excludeCredentials":[]
+}
+</code></pre>
+<p>登録 callback は <code>credential.toJSON()</code> の結果をそのまま JSON body にする。wrapper の <code>publicKey</code> や <code>credential</code> は不要。</p>
+<pre><code class="language-json">{
+  "id":"BASE64URL_CREDENTIAL_ID",
+  "rawId":"BASE64URL_CREDENTIAL_ID",
+  "type":"public-key",
+  "response":{
+    "clientDataJSON":"BASE64URL_RAW_CLIENT_DATA",
+    "attestationObject":"BASE64URL_CBOR"
+  },
+  "clientExtensionResults":{}
+}
+</code></pre>
+<p>認証開始成功:</p>
+<pre><code class="language-json">{
+  "challenge":"BASE64URL_CHALLENGE",
+  "rpId":"localhost",
+  "allowCredentials":[{"type":"public-key","id":"BASE64URL_CREDENTIAL_ID"}],
+  "userVerification":"required",
+  "timeout":120000
+}
+</code></pre>
+<p>認証 callback:</p>
+<pre><code class="language-json">{
+  "id":"BASE64URL_CREDENTIAL_ID",
+  "rawId":"BASE64URL_CREDENTIAL_ID",
+  "type":"public-key",
+  "response":{
+    "clientDataJSON":"BASE64URL_RAW_CLIENT_DATA",
+    "authenticatorData":"BASE64URL_AUTH_DATA",
+    "signature":"BASE64URL_SIGNATURE",
+    "userHandle":null
+  },
+  "clientExtensionResults":{}
+}
+</code></pre>
+<p>追加開始の body は <code>{"nickname":"MacBook"}</code>。追加 callback は登録 callback と同一形式。DELETE の JSON body は空オブジェクトでよい。成功時は <code>{"status":"ok","redirect_to":"/me"}</code>（追加/削除は <code>/credentials</code>、ログアウトは <code>/</code>）。リダイレクト先は固定の相対パスのみ。</p>
+<h3 id="subsection-14">9.3 エラー契約</h3>
+<pre><code class="language-json">{"error":{"code":"authentication_failed","message":"認証できませんでした。もう一度お試しください。"}}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>code</th>
+<th>適用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>invalid_payload / invalid_csrf</td>
+<td>body不正、型不正、CSRF失敗</td>
+</tr>
+<tr>
+<td>401</td>
+<td>authentication_failed / unauthorized</td>
+<td>認証失敗、未ログイン</td>
+</tr>
+<tr>
+<td>403</td>
+<td>recent_auth_required</td>
+<td>直近認証期限切れ</td>
+</tr>
+<tr>
+<td>404</td>
+<td>not_found</td>
+<td>存在しない、または他人の Credential</td>
+</tr>
+<tr>
+<td>409</td>
+<td>username_unavailable / credential_conflict / last_credential / already_authenticated</td>
+<td>DB制約、状態競合</td>
+</tr>
+<tr>
+<td>413</td>
+<td>payload_too_large</td>
+<td>body 上限超過</td>
+</tr>
+<tr>
+<td>422</td>
+<td>invalid_challenge / registration_failed / invalid_username</td>
+<td>期限切れ・再利用・登録検証失敗</td>
+</tr>
+<tr>
+<td>429</td>
+<td>rate_limited</td>
+<td>発行/検証回数の上限（ローカル実装時）</td>
+</tr>
+<tr>
+<td>503</td>
+<td>temporarily_unavailable</td>
+<td>ChallengeStore 上限・一時停止</td>
+</tr>
+</tbody>
+</table>
+<p>認証の callback では誤署名、ユーザー不一致、削除済み、カウンタ異常を同じ401にする。未知のユーザーも開始時401とし、デモでは username enumeration を完全には防がない（公開サービス化時の課題）。エラーに内部例外や Stacktrace を含めない。CSRF/parser 例外について Phoenix ErrorJSON を利用する場合、上記形式との差異は README とテストに明記し、4xx が保証されるようにする。</p>
+<h2 id="section-10">10. Phase 3〜5 共通 — UI と JavaScript</h2>
+<p>画面は HEEx と生成された CSS を利用して簡素に実装。ホーム、登録、ログイン、マイページ、Credential一覧の5画面。ログイン/未ログインでナビゲーションを切り替える。登録/認証フォームは <code>data-webauthn</code> 属性を使い、JSでイベントを受ける。inline JS を使用しない。</p>
+<pre><code class="language-html">&lt;form data-webauthn="register"&gt;
+  &lt;label for="username"&gt;Username&lt;/label&gt;
+  &lt;input id="username" name="username" required maxlength="64" /&gt;
+  &lt;button type="submit"&gt;Register passkey&lt;/button&gt;
+  &lt;p data-error role="alert"&gt;&lt;/p&gt;
+&lt;/form&gt;
+</code></pre>
+<p><code>assets/js/webauthn.js</code> の基準実装（エラー表示とイベント接続は補完する）。</p>
+<pre><code class="language-javascript">async function requestJSON(url, body, method = "POST") {
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+  if (!csrf) throw new Error("CSRF token missing");
+  const response = await fetch(url, {
+    method, credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "x-csrf-token": csrf
+    },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() =&gt; null);
+    throw new Error(data?.error?.message || "操作に失敗しました。");
+  }
+  return response.json();
+}
+
+function ensureSupport() {
+  if (!window.isSecureContext || !window.PublicKeyCredential ||
+      !navigator.credentials ||
+      typeof PublicKeyCredential.parseCreationOptionsFromJSON !== "function" ||
+      typeof PublicKeyCredential.parseRequestOptionsFromJSON !== "function" ||
+      typeof PublicKeyCredential.prototype.toJSON !== "function") {
+    throw new Error("WebAuthn に対応する最新ブラウザを使用してください。");
+  }
+}
+
+export async function register(username) {
+  ensureSupport();
+  const options = await requestJSON("/registration", {username});
+  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options);
+  const credential = await navigator.credentials.create({publicKey});
+  if (!credential) throw new Error("登録がキャンセルされました。");
+  const result = await requestJSON("/registration/callback", credential.toJSON());
+  window.location.assign(result.redirect_to);
+}
+
+export async function authenticate(username) {
+  ensureSupport();
+  const options = await requestJSON("/session", {username});
+  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options);
+  const credential = await navigator.credentials.get({publicKey});
+  if (!credential) throw new Error("認証がキャンセルされました。");
+  const result = await requestJSON("/session/callback", credential.toJSON());
+  window.location.assign(result.redirect_to);
+}
+
+export async function addCredential(nickname) {
+  ensureSupport();
+  const options = await requestJSON("/credentials", {nickname});
+  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options);
+  const credential = await navigator.credentials.create({publicKey});
+  if (!credential) throw new Error("登録がキャンセルされました。");
+  const result = await requestJSON("/credentials/callback", credential.toJSON());
+  window.location.assign(result.redirect_to);
+}
+</code></pre>
+<p><code>app.js</code> から import し、DOMContentLoaded または DOM 読み込み完了後に各フォームに submit listener を登録する。処理中はボタンを disable して二重クリックを防止、finally で復元。<code>NotAllowedError</code> はユーザーのキャンセル/タイムアウト等の可能性を案内し、再試行は開始 API から行う。<code>InvalidStateError</code> は既存パスキー登録の可能性を案内。エラー文字列は <code>textContent</code> で表示し <code>innerHTML</code> を使わない。ルートレイアウトの CSRF meta tag は維持。ログイン/ログアウト後はフルページ遷移する。ログアウト・削除には method override 付きの Phoenix HTML form または CSRF 保護された DELETE fetch を使う。</p>
+<h2 id="section-11">11. Phase 6 — テスト計画</h2>
+<p>実装ごとに ExUnit を追加し、最終的に正常系、異常系、並行性を確認する。Wax adapter のテストは実際の署名検証を通る fixture または仮想 Authenticator による E2E を含める。Controller のエラー/状態遷移テストに限り test verifier を使ってよいが、実際の暗号検証を通すテストの代替にはしない。テストのためにデバッグ用ログインルートを作らない。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>検証内容</th>
+<th>期待結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T01</td>
+<td>正規化、空欄/長さ/形式不正</td>
+<td>無効入力を拒否、DB変更なし</td>
+</tr>
+<tr>
+<td>T02</td>
+<td>重複 username、同一外部 ID</td>
+<td>UNIQUE 制約、登録 transaction rollback</td>
+</tr>
+<tr>
+<td>T03</td>
+<td>Challenge issue / take / replay</td>
+<td>初回だけ取得、2回目拒否</td>
+</tr>
+<tr>
+<td>T04</td>
+<td>TTL、nonce/purpose/ID違い、再発行</td>
+<td>期限切れ拒否、別ブラウザ不可、旧ID無効</td>
+</tr>
+<tr>
+<td>T05</td>
+<td>並行 Challenge.take</td>
+<td>成功は1リクエストのみ</td>
+</tr>
+<tr>
+<td>T06</td>
+<td>正常な登録 → ログイン → ログアウト</td>
+<td>1User/1Credential、session更新、未認証化</td>
+</tr>
+<tr>
+<td>T07</td>
+<td>登録開始のみ、キャンセル、失敗</td>
+<td>User/Credential を保存しない</td>
+</tr>
+<tr>
+<td>T08</td>
+<td>別 challenge / origin / RP ID、UVなし、改ざん署名</td>
+<td>Wax が拒否、session発行なし</td>
+</tr>
+<tr>
+<td>T09</td>
+<td>不正Base64URL、型、過剰サイズ、rawId不一致</td>
+<td>制御された4xx、500を返さない</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>別ユーザーの Credential / userHandle</td>
+<td>認証失敗、session発行なし</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>sign_count 0→0、0→1、1→2、5→5、5→3、5→0</td>
+<td>§7.2 に一致、失敗時更新なし</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>CSRF token なし/不正、未ログインで管理API</td>
+<td>4xx、DB変更なし</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>追加時の User Handle、excludeCredentials</td>
+<td>既存ユーザーに紐づく、User数増加なし</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>他人の削除、最後の1件削除、直近認証期限切れ</td>
+<td>404 / 409 / 403</td>
+</tr>
+<tr>
+<td>T15</td>
+<td>同時に2件削除</td>
+<td>少なくとも1件残る</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>発行後に Credential を削除し古い assertion を完了</td>
+<td>拒否、session発行なし</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>Session更新・8時間期限・ログアウト</td>
+<td>古い進行中challenge無効、現在のCookie破棄</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>PostgreSQL 再接続/アプリ再起動</td>
+<td>User/Credential残存、進行中challenge失効</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>実ブラウザ/仮想Authenticatorによる追加・削除・再ログイン</td>
+<td>所有する有効パスキーで成功</td>
+</tr>
+</tbody>
+</table>
+<p>DBロックの並行テストでは SQL Sandbox の共有接続だけでは実際の競合を再現できないことに注意し、別接続・別トランザクションで検証する。難しい場合は独立の integration test とし、未検証なら報告する。ChallengeStore テストは独立プロセスまたは状態分離を使い、TTL テストを不要な長時間 sleep に依存させない。</p>
+<h3 id="subsection-15">11.1 実行コマンド</h3>
+<pre><code class="language-bash">mix format
+mix format --check-formatted
+mix compile --warnings-as-errors
+mix test
+mix assets.build
+mix phx.routes
+</code></pre>
+<p><code>mix assets.build</code> が生成版の alias にない場合は <code>mix help</code> で確認し該当するビルドコマンドを使用。新規環境で DB と assets が必要なら README の手順だけで再現可能にする。<code>mix deps.audit</code> 等の監査は利用可能な場合に追加し、ツール未導入/外部アクセス制限を成功と偽らない。</p>
+<h3 id="subsection-16">11.2 手動スモークテスト</h3>
+<ol>
+<li><code>mix phx.server</code> を起動し、最新 Chrome/Safari 等で <code>http://localhost:4000</code> を開く。</li>
+<li><code>alice</code> でパスキーを登録し <code>/me</code> に遷移することを確認。DB に1User/1Credential。</li>
+<li>ログアウトし <code>alice</code> でログイン。再度ログアウトし、登録していないユーザーで失敗することを確認。</li>
+<li>ログイン直後に別 authenticator（または仮想 authenticator）で追加し、一覧に2件表示。片方を削除し最後の1件は削除できないことを確認。</li>
+<li>ログアウトし残った Credential で認証できること、削除した Credential は使えないことを確認。</li>
+<li>アプリを再起動し既存ユーザーでログインできることを確認。未完了 ceremony は再発行が必要。</li>
+</ol>
+<p>仮想 Authenticator は Chrome DevTools の WebAuthn パネル、または Playwright + Chromium CDP の WebAuthn domain を利用できる。UV 対応を有効化し、E2E では localhost の同じ origin を使う。実機/仮想環境が使えない場合は、手動検証を未実施として明示すること。</p>
+<h2 id="section-12">12. セキュリティ・運用上の境界</h2>
+<p>このアプリはローカル学習用デモである。暗号検証、Challenge の単回消費、CSRF、所有権、DB整合性はデモでも省略しない。一方、以下の運用対策を追加するまではインターネット公開・商用利用を行わない。</p>
+<table>
+<thead>
+<tr>
+<th>リスク</th>
+<th>本デモの対応 / 商用への追加要件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Replay / session fixation</td>
+<td>TTL / atomic take / session renew。商用は DB session token と即時失効</td>
+</tr>
+<tr>
+<td>XSS / CSRF</td>
+<td>HEEx escaping、inline JS 回避、CSRF token、Cookie flags。商用は厳格な CSP 等</td>
+</tr>
+<tr>
+<td>DoS / abuse</td>
+<td>body上限（例: 256 KiB）、フィールドサイズ制限、ChallengeStore容量上限。商用は IP/user/device rate limit、監視、バックプレッシャー</td>
+</tr>
+<tr>
+<td>Account enumeration / name squatting</td>
+<td>本デモでは既知/未知を推測可能。商用は均一応答、本人確認、登録制御を検討</td>
+</tr>
+<tr>
+<td>Credential loss</td>
+<td>最後の1件削除禁止と複数登録。商用は安全な復旧手段と通知を設計</td>
+</tr>
+<tr>
+<td>Origin / RP</td>
+<td>固定設定。商用は HTTPS、HSTS、明示的な環境変数と検証、Cookie secure</td>
+</tr>
+<tr>
+<td>Multi-node / restart</td>
+<td>GenServer は単一ノード前提。商用は Redis/DB 等の原子的消費と共有レート制御</td>
+</tr>
+<tr>
+<td>Library risk</td>
+<td>Wax は独立したセキュリティ専門家によるレビューを受けていない旨を記載。商用前に依存監査・脅威分析・セキュリティレビュー</td>
+</tr>
+</tbody>
+</table>
+<p>ログには event 名、結果、内部 user_id（必要時のみ）、相関 ID 程度を残す。Cookie、challenge、raw credential ID、clientDataJSON、署名、公開鍵のダンプを避ける。Phoenix <code>:filter_parameters</code> に該当項目を追加。例外ログにも raw body を混入させない。秘密情報を git にコミットしない。</p>
+<p>本番環境を将来追加する場合、<code>runtime.exs</code> から <code>WEBAUTHN_ORIGIN</code>、<code>WEBAUTHN_RP_ID</code>、<code>SECRET_KEY_BASE</code> 等を取得し、不整合または未設定時は起動を失敗させる。既存の RP ID を変更すると登録済みパスキーが使えなくなる点を明示する。</p>
+<h2 id="section-13">13. Definition of Done — 完了判定</h2>
+<h3 id="subsection-17">MVP（ユーザーの Phase 1 引き継ぎ + エージェントの Phase 1.5〜4）</h3>
+<ul>
+<li>ユーザー生成済みプロジェクトを再生成せず利用し、固定済み <code>mise.toml</code> と <code>mix.lock</code> で依存解決、Compose、DB migration、Phoenix server 起動が成功する。</li>
+<li>ユーザー名 + パスキーによる登録・ログイン・ログアウトが実際の Wax 検証を経由して動作する。</li>
+<li>初回登録は原子的、ログインは所有権・カウンタを再検証、Challenge は一回限りで消費される。</li>
+<li>T01〜T12、T17〜T18 を自動化または実環境で検証し、結果を明記する。</li>
+<li>実装前の日本語 README コミットが存在し、Register / Auth のシーケンス図、概念図、モジュール依存図、ER 図が実装済みの範囲と一致する。</li></ul>
+<h3 id="subsection-18">全範囲（Phase 5〜6 を含む）</h3>
+<ul>
+<li>F01〜F05、T01〜T19 の対応を確認する。未検証項目があれば全範囲完了と断言しない。</li>
+<li><code>mix format --check-formatted</code>、<code>mix compile --warnings-as-errors</code>、<code>mix test</code>、assets build が成功する。</li>
+<li>README に §0.1 の全項目と5つの Mermaid 図、起動コマンド、設定、対応ブラウザ、既知の制限、テスト結果を含める。図・説明と実装の整合性、日本語 README・コメント・docstring の方針、設計変更と README の同一コミット更新を確認する。<code>mise.toml</code> と <code>mix.lock</code> を保存する。</li>
+<li>不要な placeholder、TODO の認証 bypass、未使用の debug route、平文秘密情報を残さない。</li>
+<li>ユーザーの初回コミットを維持し、機能単位のローカルコミットが作成され、全作業後の Git 作業ツリーが clean であること。例外は明記する。</li>
+</ul>
+<h3 id="subsection-19">エージェントの最終報告形式</h3>
+<pre><code class="language-text">1. 実装済み機能（F01〜F05）
+2. 主要な変更ファイルと責務
+3. 引き継いだ mise 設定、Elixir / OTP / Phoenix / Wax の実バージョン
+4. 実行したコマンド・テスト結果（件数、成功/失敗）
+5. 実機 / 仮想 Authenticator の確認結果
+6. 仕様からの変更点・判断理由
+7. 未実装・未検証事項、既知の制約
+8. ローカル起動方法
+9. コミット一覧（SHA・件名・各コミットの検証結果）と最終 git status
+10. README の5図・実装との整合性・日本語コメントの確認結果、Mermaid 描画の検証状況
+</code></pre>
+<h2 id="section-14">14. 将来の拡張（LATER）</h2>
+<p>Username-less 認証では登録時に <code>residentKey: "required"</code> とするフローを追加し、認証開始時に username / allowCredentials を省略。完了時は userHandle と credential ID からユーザーと公開鍵を検索し、<code>Wax.authenticate/6</code> へ許可された鍵を渡す。userHandle の一致・所有権・署名検証を全て満たして初めてログインする。既存 <code>residentKey: "preferred"</code> で作成された Credential はすべて Discoverable とは限らないため、非対応 Credential へのフォールバックを検討する。</p>
+<p>その後に DB Session Token、分散 Challenge Store、監査ログ、アカウント復旧、conditional UI、LiveView 連携を個別に拡張する。今回の完了条件には含めない。</p>
+<h2 id="section-15">15. 参照資料</h2>
+<ul>
+<li><a href="https://github.com/cedarcode/webauthn-rails-demo-app">Rails デモ（機能要件の参考）</a></li>
+<li><a href="https://github.com/tanguilp/wax_demo">wax_demo（Phoenix + Wax の参考）</a></li>
+<li><a href="https://hex.pm/packages/wax_">Wax Hex パッケージ</a> / <a href="https://wax-.hexdocs.pm/Wax.html">Wax API</a> / <a href="https://wax-.hexdocs.pm/Wax.AuthenticatorData.html">AuthenticatorData</a> / <a href="https://wax-.hexdocs.pm/Wax.AttestedCredentialData.html">AttestedCredentialData</a></li>
+<li><a href="https://phx-new.hexdocs.pm/Mix.Tasks.Phx.New.html">phx.new（最新公式ドキュメント）</a> / <a href="https://phoenix.hexdocs.pm/installation.html">Phoenix インストール</a> / <a href="https://hex.pm/packages/phoenix">Phoenix Hex パッケージ</a></li>
+<li><a href="https://elixir-lang.org/docs.html/">Elixir 最新安定版・対応 OTP</a> / <a href="https://mise.jdx.dev/lang/elixir.html">mise: Elixir</a> / <a href="https://mise.jdx.dev/lang/erlang.html">mise: Erlang</a> / <a href="https://mise.jdx.dev/cli/use.html">mise use</a></li>
+<li><a href="https://developer.mozilla.org/ja/docs/Web/API/Web_Authentication_API">MDN Web Authentication API</a> / <a href="https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/parseCreationOptionsFromJSON_static">JSON options 変換</a> / <a href="https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential/toJSON">toJSON</a></li>
+<li><a href="https://www.w3.org/TR/webauthn/">W3C Web Authentication</a></li>
+</ul>
+<p>参照時点: 2026-12-13。Wax 0.7.2 の API と Hex 登録を確認済み。Elixir 1.20.5（最新安定版、対応 OTP 27〜29）と Phoenix / phx_new 1.8.18（公式 HexDocs の表示）を確認。実際に導入するバージョンは生成時点で確認し固定する。本書は実装指示書であり、アプリの実装やコンパイル、実機動作検証は未実施。</p>
+</main></div><footer>WebAuthn Passkey Demo / Implementation specification v1.5 · 2026-12-13</footer></body></html>
