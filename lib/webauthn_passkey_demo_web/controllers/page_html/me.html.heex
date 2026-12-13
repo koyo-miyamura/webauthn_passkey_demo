@@ -46,9 +46,13 @@
             ログアウトしても、登録したパスキーはデータベースに保存されています。次回は同じユーザー名でログインできます。
           </p>
         </div>
-        <p class="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#3c7564]">
-          <.icon name="hero-shield-check" class="size-4" /> パスキーで保護されています
-        </p>
+        <.link
+          href={~p"/credentials"}
+          id="manage-credentials-link"
+          class="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#3c7564] transition hover:gap-3 hover:text-[#173b3d]"
+        >
+          パスキーを管理 <.icon name="hero-arrow-right" class="size-4" />
+        </.link>
       </article>
     </div>
 

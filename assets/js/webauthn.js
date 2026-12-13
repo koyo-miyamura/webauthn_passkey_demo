@@ -38,6 +38,10 @@ function usernameFrom(form) {
   return form.querySelector("input[name$='[username]'], input[name='username']")?.value.trim()
 }
 
+function nicknameFrom(form) {
+  return form.querySelector("input[name$='[nickname]'], input[name='nickname']")?.value.trim()
+}
+
 async function register(form) {
   ensureSupport()
   const options = await requestJSON("/registration", {username: usernameFrom(form)})
@@ -56,9 +60,22 @@ async function login(form) {
   return requestJSON("/session/callback", credential.toJSON())
 }
 
+async function addCredential(form) {
+  ensureSupport()
+  const options = await requestJSON("/credentials", {nickname: nicknameFrom(form)})
+  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options)
+  const credential = await navigator.credentials.create({publicKey})
+  if (!credential) throw new Error("登録がキャンセルされました。")
+  return requestJSON("/credentials/callback", credential.toJSON())
+}
+
 function errorMessage(error, operation) {
   if (error?.name === "NotAllowedError") {
     return "端末での確認がキャンセルされたか、時間切れになりました。最初からやり直してください。"
+  }
+
+  if (error?.name === "InvalidStateError" && operation !== "login") {
+    return "この端末には同じパスキーがすでに登録されています。"
   }
 
   if (error?.name === "SecurityError") {
@@ -86,7 +103,7 @@ function handleSubmit(form) {
     }
 
     try {
-      const handlers = {register, login}
+      const handlers = {register, login, add: addCredential}
       const handler = handlers[operation]
       if (!handler) throw new Error("この操作には対応していません。")
 

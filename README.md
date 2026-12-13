@@ -6,7 +6,7 @@
 
 Rails 版のパスキーデモを Phoenix の Context、Ecto、Plug、OTP を使って再構成し、WebAuthn と一般的な Web アプリ認証の境界を学ぶためのローカル向けアプリケーションです。`wax_demo` は Wax の利用方法を確認する参照実装として扱い、フォークや逐語的な移植は行いません。
 
-予定する機能は、ユーザー名とパスキーによる登録・ログイン、ログアウト、ログイン後のマイページ、パスキー一覧・追加・削除です。登録済みユーザー名を先に取得するオープン登録方式で、本人の実在性は確認しません。
+実装する機能は、ユーザー名とパスキーによる登録・ログイン、ログアウト、ログイン後のマイページ、パスキー一覧・追加・削除です。登録済みユーザー名を先に取得するオープン登録方式で、本人の実在性は確認しません。
 
 商用向けの完全な認証基盤、外部 ID プロバイダー、Username-less 認証、アカウント復旧、メール検証、管理者機能、2 要素認証、複数 RP、SPA、Redis、マイクロサービス化は対象外です。運用上の境界は「セキュリティと制約」に記載します。
 
@@ -30,7 +30,7 @@ Elixir / Erlang のバージョン管理はユーザーが用意した `mise.tom
 
 ### 起動・検証コマンド
 
-依存追加と PostgreSQL Compose の起動、テスト DB の作成・migration は確認済みです。開発 DB の作成、Phoenix 起動、assets build、ブラウザ操作は未確認です。
+依存追加と PostgreSQL Compose の起動、テスト DB の作成・migration は確認済みです。開発 DB、Phoenix 起動、assets build、ブラウザ操作は最終検証後に結果を記録します。
 
 ```sh
 mise install
@@ -41,7 +41,7 @@ mise exec -- mix phx.server
 
 ブラウザでは `http://localhost:4000` を使います。WebAuthn は localhost のセキュアコンテキスト例外を利用する設計です。DB 名は `webauthn_passkey_demo_dev` と `webauthn_passkey_demo_test`（テストパーティション番号がある場合は末尾に付加）を予定しています。実機で LAN アドレスを使う場合は localhost の例外が適用されず、有効な HTTPS と一致する RP 設定が必要です。
 
-予定する検証コマンドは `mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`、`mise exec -- mix assets.build`、`mise exec -- mix phx.routes` です。実行した結果は「進捗と検証」に記録します。
+検証コマンドは `mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`、`mise exec -- mix assets.build`、`mise exec -- mix phx.routes` です。最終実行結果は「進捗と検証」に記録します。
 
 ## アーキテクチャ
 
@@ -92,6 +92,9 @@ flowchart TD
 | `WebauthnPasskeyDemo.WebAuthn` | Wax adapter、options 生成、Base64URL 変換、検証結果の変換 |
 | `WebauthnPasskeyDemo.ChallengeStore` | Challenge の一時保存、TTL、ブラウザ・目的への束縛、単回消費 |
 | `WebauthnPasskeyDemoWeb.UserAuth` | Cookie Session、current user、認証・直近認証の認可 |
+| `RequestParser` | JSON bodyの解析、サイズ制限、安定した400 / 413応答 |
+| `CSRFProtection` / `JSONRequest` | CSRF tokenとJSON Accept / Content-Typeの検証 |
+| `ApiResponse` | 認証APIの成功・失敗JSON形式 |
 | `RegistrationController` | 登録ページと登録開始・完了 API |
 | `SessionController` | ログインページ、認証開始・完了 API、ログアウト |
 | `CredentialController` | Credential 一覧、追加、削除 |
@@ -213,9 +216,51 @@ sequenceDiagram
 
 開始時に User と所有 Credential を特定し、許可 Credential が 0 件なら拒否します。Challenge は browser nonce、`:authentication`、user ID、開始時の Credential 一覧に束縛します。完了時は Wax の署名検証後、rawId、開始時の許可リスト、現在の所有権・公開鍵・User Handle・カウンタを再確認してから Session を発行します。未知のユーザー名は開始時に拒否します。エラー、期限切れ、リプレイ、別ユーザー、削除済み Credential、カウンタ異常では Session を発行しません。
 
+### Credential の追加・削除
+
+```mermaid
+sequenceDiagram
+  participant B as ブラウザ
+  participant H as CredentialController / UserAuth
+  participant P as Passkeys
+  participant C as ChallengeStore
+  participant W as WebAuthn / Wax
+  participant D as Accounts / PostgreSQL
+  participant A as 認証器
+  B->>H: POST /credentials (nickname)
+  H->>H: 認証・直近5分以内の再認証時刻を確認
+  H->>P: 追加開始
+  P->>D: 既存Credential一覧を取得
+  P->>W: 既存User Handle・excludeCredentials付きoptions生成
+  P->>C: :credential_add Challengeをnonceに束縛して保存
+  H-->>B: options JSON・Cookie
+  B->>A: navigator.credentials.create()
+  A-->>B: 登録応答
+  B->>H: POST /credentials/callback
+  H->>P: 追加完了
+  P->>C: Challengeを単回消費
+  P->>W: Wax.registerで検証
+  P->>D: UserをロックしてCredentialを追加
+  D-->>P: Credential
+  P-->>H: 成功
+  H-->>B: 201・/credentials
+  B->>H: DELETE /credentials/:id (CSRF)
+  H->>H: 認証・直近認証を確認
+  H->>D: User・Credentialをロックして所有権と件数を確認
+  alt 所有Credentialが2件以上
+    D-->>H: 削除成功
+    H-->>B: 200 JSONまたは303 HTML
+  else 最後の1件または他人のCredential
+    D-->>H: 409または404
+    H-->>B: 安定したエラー応答
+  end
+```
+
+追加時は新しい User を作らず、既存 User Handle と全 Credential ID を使います。開始・完了の両方で認証状態と直近5分以内の認証を確認し、成功しても認証時刻を延長しません。削除は内部 ID を使いますが、User 行を先にロックし、所有権と件数を確認してから削除するため、他人の Credential と最後の1件は削除できません。
+
 ## HTTP API と画面
 
-HTML と JSON は同一 origin の Phoenix `:browser` pipeline から提供します。Session と CSRF 保護を有効に保ち、`application/json` を要求する POST / DELETE API は CSRF token を検証します。認証関連ページと API には `Cache-Control: no-store` を付与します。
+HTML と JSON は同一 origin の Phoenix `:browser` pipeline から提供します。Session と CSRF 保護を有効に保ち、JSON API は `Accept: application/json` と `Content-Type: application/json` を要求します。POST / DELETE はCSRF tokenを検証し、失敗は `invalid_csrf` の400 JSONにします。認証関連ページと API には `Cache-Control: no-store` を付与します。
 
 | メソッド | パス | 用途 | 成功時 |
 | --- | --- | --- | --- |
@@ -233,27 +278,28 @@ HTML と JSON は同一 origin の Phoenix `:browser` pipeline から提供し�
 | POST | `/credentials/callback` | Credential 追加完了 | 201 result |
 | DELETE | `/credentials/:id` | 自分の Credential 削除 | 200 JSON / 303 HTML |
 
-画面はホーム、登録、ログイン、マイページ、Credential 一覧の 5 つを予定します。登録・認証フォームは `data-webauthn` 属性と `assets/js/webauthn.js` で接続し、テンプレート内の inline JavaScript は使いません。エラーは `textContent` で表示し、操作中は二重送信を防ぎます。ログイン・ログアウト後はフルページ遷移して CSRF token を更新します。
+画面はホーム、登録、ログイン、マイページ、Credential 一覧の 5 つです。登録・認証フォームは `data-webauthn` 属性と `assets/js/webauthn.js` で接続し、テンプレート内の inline JavaScript は使いません。エラーは `textContent` で表示し、操作中は二重送信を防ぎます。ログイン・ログアウト後はフルページ遷移して CSRF token を更新します。Credential の削除はCSRF tokenを含むHTML formまたはJSON DELETE APIから実行します。
 
-エラー JSON は `{"error":{"code":"authentication_failed","message":"認証できませんでした。もう一度お試しください。"}}` 形式を基本とします。400（payload / CSRF不正）、401（認証失敗・未認証）、403（直近認証が必要）、404（不存在または他人の Credential）、409（競合・最後の Credential）、413（body 超過）、422（Challenge / 登録失敗）、503（一時停止）に分類し、内部例外や stacktrace は返しません。
+エラー JSON は `{"error":{"code":"authentication_failed","message":"認証できませんでした。もう一度お試しください。"}}` 形式を基本とします。400（payload / CSRF不正）、401（認証失敗・未認証）、403（直近認証が必要）、404（不存在または他人の Credential）、409（競合・最後の Credential）、413（body 超過）、422（Challenge / 登録失敗）、503（一時停止）に分類し、内部例外やstacktraceは返しません。
 
 ## 設計上の判断・セキュリティと制約
 
 - Wax を実際に利用し、Challenge・Origin・RP ID・UP / UV・署名をサーバー側で検証します。テスト用の verifier を本番設定へ混ぜず、CSRF や署名検証を無効化しません。
 - Challenge は 32 バイト乱数由来の ceremony ID、browser nonce、purpose、必要に応じて user ID に束縛します。TTL は 120 秒です。GenServer 内で照合と削除を一度に行い、正しい参照の完了要求は成功・失敗にかかわらず消費します。再発行は同じ browser nonce / purpose の古い entry を置換します。
 - ChallengeStore は単一ノードのメモリ内状態です。上限を設け、再起動で進行中の Ceremony は失効します。User と Credential は PostgreSQL に残ります。分散・再起動後の Challenge 継続は対象外です。
+- JSON parserは256,000 byteを上限にし、不正JSONを400 `invalid_payload`、上限超過を413 `payload_too_large`へ変換します。CSRF失敗は400 `invalid_csrf`を返します。
 - Session Cookie は `http_only`、`same_site: Lax`、`max_age: 28_800` を設定し、dev/test では `secure: false`、prod では `secure: true` にします。UserAuth は全リクエストで8時間の絶対有効期限を確認します。ログイン時は Session を renew / clear してCSRF tokenとbrowser nonceを更新し、ログアウト・期限切れ時はnonceに束縛されたChallengeを消去します。署名 Cookie だけでは古い盗難Cookieをサーバー側で即時失効できず、商用化には DB-backed session token が必要です。
 - Credential 追加・削除には直近 5 分以内の認証を要求します。削除・追加・認証完了は User 行を先にロックし、Credential 更新と一貫した順序で直列化します。最後の Credential は削除できません。
 - JSON body は 256 KiB 程度を上限にし、フィールドサイズも制限します。ChallengeStore は件数上限を持たせます。ローカル版では完全な rate limit、監視、バックプレッシャーは提供しません。
 - 開発 RP は `http://localhost:4000` / `localhost` に固定し、Host header やクライアント値から決定しません。RP ID を変えると既存パスキーを使えなくなります。
 - ユーザー名の既知・未知はデモで推測可能です。Wax は独立したセキュリティ専門家レビューを受けていない旨を明記します。インターネット公開・商用利用には脅威分析、依存監査、CSP、rate limit、復旧方法、セキュリティレビュー等が別途必要です。
-- ログに Cookie、Challenge、raw Credential ID、clientDataJSON、署名、公開鍵、raw request body を出しません。秘密情報をコミットしません。
+- EctoのSQL query logを無効にし、paramsに含まれるUser Handle、Credential ID、公開鍵をログへ出しません。Cookie、Challenge、clientDataJSON、署名、raw request bodyもログに出しません。秘密情報をコミットしません。
 
 ## 対応ブラウザと手動確認
 
-WebAuthn JSON 変換 API（`PublicKeyCredential.parseCreationOptionsFromJSON`、`parseRequestOptionsFromJSON`、`toJSON`）に対応する最新ブラウザを対象とする予定です。WebAuthn を利用するには secure context が必要です。`http://localhost:4000` は開発用です。
+WebAuthn JSON 変換 API（`PublicKeyCredential.parseCreationOptionsFromJSON`、`parseRequestOptionsFromJSON`、`toJSON`）に対応する最新ブラウザを対象とします。WebAuthn を利用するには secure context が必要です。`http://localhost:4000` は開発用です。
 
-実装後は Chrome DevTools の仮想 Authenticator または Playwright + Chromium CDP（UV 対応）を使い、同一 origin の localhost で登録、ログアウト、再ログイン、追加、削除、最後の 1 件の削除拒否、アプリ再起動後のログインを確認します。Phase 1.5 時点では実ブラウザ・仮想 Authenticator の確認は未実施です。
+Chrome DevToolsの仮想 AuthenticatorまたはPlaywright + Chromium CDP（UV対応）を使い、同一originのlocalhostで登録、ログアウト、再ログイン、追加、削除、最後の1件の削除拒否、アプリ再起動後のログインを確認します。この環境にはChromium / Chromeがなく、仮想AuthenticatorによるT19は未検証です。HTTP smoke testではホーム・登録・ログイン画面が200を返すことを確認しました。
 
 ## テスト計画
 
@@ -268,8 +314,8 @@ WebAuthn JSON 変換 API（`PublicKeyCredential.parseCreationOptionsFromJSON`、
 | T11 | sign_count の 0→0、0→1、1→2、5→5、5→3、5→0 |
 | T12 | CSRF 不正・未認証管理 API |
 | T13–T16 | Credential 追加・所有権・最後の削除・並行削除・発行後削除 |
-| T17–T18 | Session 更新・8 時間期限・ログアウト、PostgreSQL 再接続 / アプリ再起動 |
-| T19 | 実ブラウザ / 仮想 Authenticator による追加・削除・再ログイン |
+| T17–T18 | Session 更新・8 時間期限・ログアウト、ChallengeStore再起動、PostgreSQL再起動後のUser / Credential残存、Phoenix再起動後のHTTP応答 |
+| T19 | 実ブラウザ / 仮想 Authenticator による追加・削除・再ログイン（ブラウザ不在のため未検証） |
 
 DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な場合は別接続・別 transaction で検証します。ChallengeStore の TTL テストは不要な長時間 sleep に依存させません。
 
@@ -286,14 +332,15 @@ DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な�
 | Phase 1 | 完了（人間） | Phoenix 1.8.18 プロジェクト、mise、依存 lock、Git 初回コミット |
 | Phase 1.5 | 完了 | 実装前の設計 README と5つの Mermaid 図を作成・コミット |
 | Phase 2 | 完了 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限、User / Credential schema・制約migration、Accounts Context を追加 |
-| Phase 3 | 完了 | supervised ChallengeStoreのTTL・単回消費・上限・再発行・並行take検証、Wax adapterのoptions / Base64URL / COSE key / 登録・認証検証、新規登録の原子的保存を実装。実P-256署名でOrigin・RP ID・UV・改変署名・ID不一致を検証。登録画面とControllerを実装 |
-| Phase 4 | 完了 | UserAuthの8時間絶対期限・Session更新・browser nonce破棄・直近認証判定、Username-first認証開始・署名検証・現在の所有権 / 公開鍵 / User Handle / sign_count再確認を実装。SessionController、ログイン・ログアウト画面、マイページを実装 |
-| Phase 5 | 進行中 | Credential追加・削除・管理画面を実装予定 |
-| Phase 6 | 進行中 | HTTP / CSRF / body解析の自動テストを追加。Credentialの競合、永続性、実ブラウザ確認は未完了 |
+| Phase 3 | 完了 | supervised ChallengeStoreのTTL・単回消費・上限・再発行・並行take検証、Wax adapterのoptions / Base64URL / COSE key / 登録・認証検証、新規登録の原子的保存を実装。実P-256署名でOrigin・RP ID・UV・改変署名・ID不一致を検証。登録Controllerと画面も実装 |
+| Phase 4 | 完了 | UserAuthの8時間絶対期限・Session更新・browser nonce破棄・直近認証判定、Username-first認証開始・署名検証・現在の所有権 / 公開鍵 / User Handle / sign_count再確認を実装。SessionControllerとログイン・ログアウト画面、JSON / HTMLログアウトを実装 |
+| Phase 5 | 完了 | 直近認証を要するCredential追加・削除、既存User HandleとexcludeCredentials、User行ロック、所有権・最後の1件の保護、一覧画面を実装。実attestationを使うContext / HTTPテストを追加 |
+| Phase 6 | 一部完了（T19未検証） | CSRF、body解析・サイズ、HTTPフロー、Credential所有権・削除競合を自動テスト。ChallengeStore再起動後の失効とDB永続性、PostgreSQL再起動後のUser / Credential残存、Phoenix再起動後のHTTP応答を確認。実ブラウザ / 仮想AuthenticatorによるT19は未検証 |
 
 ### 引き継ぎと Phase 2 の確認
 
 - 確認済み: `mise.toml` の Elixir `1.20.5-otp-29` / Erlang `29.2`、`mix.lock` の Phoenix `1.8.18`、Ecto SQL `3.15.0`、Postgrex `0.23.0`、Wax `0.7.2`。
-- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（51件成功）、テストDBのmigration適用。
-- 未実行: 開発 DB の作成 / migration、Phoenix 起動、assets build、ブラウザ・仮想 Authenticator の確認。
-- 未確認: Mermaid のホスト上での描画レンダリング。図は README 内のコードフェンスとして管理し、最終確認時に利用可能な構文検証手段を確認します。
+- 実行済み: `mise current`、`mise exec -- elixir -v`、`mise exec -- mix --version`、`docker compose version`、`mise exec -- mix deps.get`、`docker compose config -q`、`docker compose up -d --wait`、開発 / テストDBの作成・migration、`mise exec -- mix format --check-formatted`、`mise exec -- mix compile --warnings-as-errors`、`mise exec -- mix test`（63件成功）、`mise exec -- mix assets.build`、`mise exec -- mix phx.server`、`mise exec -- mix phx.routes`。
+- T18確認済み: 一時User / CredentialをDBへ保存し、PostgreSQL Composeを再起動。別のPhoenix BEAMプロセスから両方を読み出して削除し、再起動後も永続化されることを確認。再起動後にPhoenixを起動し、ホーム・登録・ログイン画面のHTTP 200を確認。
+- T19未検証: 実ブラウザ / 仮想 Authenticatorの確認。環境にChromium / Chromeがなく、手動登録・認証フローを実行できませんでした。
+- Mermaidの描画レンダリング手段は環境にありません。README内のMermaidコードブロックを静的に確認し、レンダラーによる表示は未検証です。

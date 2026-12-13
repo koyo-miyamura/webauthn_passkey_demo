@@ -61,7 +61,16 @@ defmodule WebauthnPasskeyDemoWeb.Router do
     pipe_through [:browser, :authenticated]
 
     get "/me", PageController, :me
+    get "/credentials", CredentialController, :index
     delete "/session", SessionController, :delete
+  end
+
+  scope "/", WebauthnPasskeyDemoWeb do
+    pipe_through [:browser, :authenticated, :recent_auth]
+
+    post "/credentials", CredentialController, :create
+    post "/credentials/callback", CredentialController, :callback
+    delete "/credentials/:id", CredentialController, :delete
   end
 
   if Application.compile_env(:webauthn_passkey_demo, :dev_routes) do
