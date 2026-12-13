@@ -1,7 +1,5 @@
 defmodule WebauthnPasskeyDemo.Application do
-  # See https://elixir.hexdocs.pm/Application.html
-  # for more information on OTP Applications
-  @moduledoc false
+  @moduledoc "アプリケーションの監督ツリーを構成し、HTTP と ChallengeStore を起動します。"
 
   use Application
 
@@ -10,23 +8,18 @@ defmodule WebauthnPasskeyDemo.Application do
     children = [
       WebauthnPasskeyDemoWeb.Telemetry,
       WebauthnPasskeyDemo.Repo,
+      WebauthnPasskeyDemo.ChallengeStore,
       {DNSCluster,
        query: Application.get_env(:webauthn_passkey_demo, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: WebauthnPasskeyDemo.PubSub},
-      # Start a worker by calling: WebauthnPasskeyDemo.Worker.start_link(arg)
-      # {WebauthnPasskeyDemo.Worker, arg},
-      # Start to serve requests, typically the last entry
       WebauthnPasskeyDemoWeb.Endpoint
     ]
 
-    # See https://elixir.hexdocs.pm/Supervisor.html
-    # for other strategies and supported options
     opts = [strategy: :one_for_one, name: WebauthnPasskeyDemo.Supervisor]
     Supervisor.start_link(children, opts)
   end
 
-  # Tell Phoenix to update the endpoint configuration
-  # whenever the application is updated.
+  @doc "設定変更をPhoenix Endpointへ渡します。"
   @impl true
   def config_change(changed, _new, removed) do
     WebauthnPasskeyDemoWeb.Endpoint.config_change(changed, removed)
