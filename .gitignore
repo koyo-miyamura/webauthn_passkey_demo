@@ -35,3 +35,8 @@ webauthn_passkey_demo-*.tar
 npm-debug.log
 /assets/node_modules/
 
+# Playwright E2E の一時出力と通し録画。デモ録画はコミット対象にします。
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/playwright-report/
+/e2e/artifacts/videos/**/*.webm

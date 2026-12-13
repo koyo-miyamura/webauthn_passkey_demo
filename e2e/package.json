@@ -1,0 +1,14 @@
+{
+  "name": "webauthn-passkey-demo-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "demo": "node scripts/demo.js",
+    "test:headed": "E2E_HEADED=1 playwright test",
+    "test:report": "playwright show-report playwright-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

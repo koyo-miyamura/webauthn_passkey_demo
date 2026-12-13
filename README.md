@@ -11,18 +11,34 @@
 - ログイン後のアカウント情報の確認
 - パスキーの追加と削除
 
-## 起動方法
+## セットアップと起動
 
-Docker Compose と [mise](https://mise.jdx.dev/) を使います。リポジトリの `mise.toml` に指定された Elixir と Erlang は `mise install` で準備できます。
+Docker Compose、[mise](https://mise.jdx.dev/)、Make を使います。初回は次のコマンドで実行環境、依存ライブラリ、データベース、E2E用ブラウザーを準備します。
 
 ```sh
-mise install
-docker compose up -d --wait
-mise exec -- mix setup
-mise exec -- mix phx.server
+make setup
 ```
 
-起動したら、ブラウザーで <http://localhost:4000> を開いてください。`mix setup` が依存ライブラリ、データベース、CSS・JavaScript の準備を行います。
+アプリを起動するには次を実行します。
+
+```sh
+make dev
+```
+
+起動したら、ブラウザーで <http://localhost:4000> を開いてください。`make help` ではテスト、E2E、録画、レポートなどのコマンドを確認できます。
+
+```sh
+make test
+make precommit
+make e2e
+make e2e-demo
+make e2e-record
+make e2e-headed
+make e2e-report
+```
+
+`make setup` は初回準備用です。LinuxではPlaywrightブラウザーのシステム依存パッケージをインストールするため、環境によって管理者権限を求められます。
+`make e2e`、`make e2e-record`、`make e2e-demo`、`make e2e-headed` は起動前に `localhost:4000` の空きを確認します。PhoenixはPlaywrightが自動起動します。録画は通常無効で、`make e2e-demo` がデモだけを、`make e2e-record` が全ケースを録画します。
 
 ## 試し方
 
