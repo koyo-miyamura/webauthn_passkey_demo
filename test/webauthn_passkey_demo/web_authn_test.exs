@@ -93,16 +93,16 @@ defmodule WebauthnPasskeyDemo.WebAuthnTest do
 
     tampered_response =
       update_response(assertion_response, "signature", fn signature ->
-        signature_prefix_size = byte_size(signature) - 1
-        <<prefix::binary-size(^signature_prefix_size), last_byte>> = signature
-        prefix <> <<Bitwise.bxor(last_byte, 1)>>
+        decoded_signature = Base.url_decode64!(signature, padding: false)
+        invalid_signature = :binary.copy(<<0>>, byte_size(decoded_signature))
+        Base.url_encode64(invalid_signature, padding: false)
       end)
 
     assert {:error, :authentication_failed} =
              WebAuthn.verify_authentication(tampered_response, authentication_challenge)
   end
 
-  test "Wax は誤った Origin・RP ID・UV flag を拒否する" do
+  test "Wax は誤った Challenge・Origin・RP ID・UV flag・Credential IDを拒否する" do
     {private_key, cose_key, credential_id} = key_pair()
 
     credential = %Credential{
@@ -125,7 +125,42 @@ defmodule WebauthnPasskeyDemo.WebAuthnTest do
     missing_uv =
       assertion_response(options, private_key, credential_id, @user_handle, flags: 1)
 
-    for response <- [wrong_origin, wrong_rp_id, missing_uv] do
+    challenge_mismatch =
+      update_response(
+        assertion_response(options, private_key, credential_id, @user_handle),
+        "clientDataJSON",
+        fn encoded ->
+          raw = Base.url_decode64!(encoded, padding: false)
+
+          client_data =
+            Jason.decode!(raw) |> Map.put("challenge", encode(:crypto.strong_rand_bytes(32)))
+
+          client_data |> Jason.encode!() |> Base.url_encode64(padding: false)
+        end
+      )
+
+    credential_mismatch =
+      assertion_response(options, private_key, :crypto.strong_rand_bytes(32), @user_handle)
+
+    unknown_type =
+      update_response(
+        assertion_response(options, private_key, credential_id, @user_handle),
+        "clientDataJSON",
+        fn encoded ->
+          raw = Base.url_decode64!(encoded, padding: false)
+          client_data = Jason.decode!(raw) |> Map.put("type", "unknown")
+          client_data |> Jason.encode!() |> Base.url_encode64(padding: false)
+        end
+      )
+
+    for response <- [
+          challenge_mismatch,
+          wrong_origin,
+          wrong_rp_id,
+          missing_uv,
+          credential_mismatch,
+          unknown_type
+        ] do
       assert {:error, :authentication_failed} =
                WebAuthn.verify_authentication(response, challenge)
     end
@@ -172,14 +207,22 @@ defmodule WebauthnPasskeyDemo.WebAuthnTest do
     malformed = Map.put(response, "rawId", "***")
     assert {:error, :registration_failed} = WebAuthn.verify_registration(malformed, challenge)
 
+    invalid_attestation_object =
+      update_response(response, "attestationObject", fn _encoded ->
+        Base.url_encode64(<<0xF6>>, padding: false)
+      end)
+
+    assert {:error, :registration_failed} =
+             WebAuthn.verify_registration(invalid_attestation_object, challenge)
+
     attested_id_mismatch = registration_response(options, cose_key, credential_id, <<8, 8, 8>>)
 
     assert {:error, :registration_failed} =
              WebAuthn.verify_registration(attested_id_mismatch, challenge)
   end
 
-  test "保存済み公開鍵は安全に復元し、空または不正Credential群を拒否する" do
-    {_private_key, cose_key, credential_id} = key_pair()
+  test "保存済み公開鍵の形式とcredential ID群を検査し、署名はWaxに委譲する" do
+    {private_key, cose_key, credential_id} = key_pair()
     encoded_key = :erlang.term_to_binary(cose_key)
 
     assert {:ok, ^cose_key} = WebAuthn.decode_stored_public_key(encoded_key)
@@ -203,8 +246,13 @@ defmodule WebauthnPasskeyDemo.WebAuthnTest do
       public_key: :erlang.term_to_binary(invalid_point)
     }
 
-    assert {:error, :no_credentials} =
+    assert {:ok, challenge, options} =
              WebAuthn.authentication_challenge([invalid_point_credential])
+
+    assertion = assertion_response(options, private_key, credential_id, @user_handle)
+
+    assert {:error, :authentication_failed} =
+             WebAuthn.verify_authentication(assertion, challenge)
 
     weak_rsa_key = %{
       1 => 3,

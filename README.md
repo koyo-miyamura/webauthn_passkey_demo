@@ -89,7 +89,7 @@ flowchart TD
 | --- | --- |
 | `WebauthnPasskeyDemo.Accounts` | User / Credential の読み書き、DB 制約、所有権、トランザクション、カウンタ更新 |
 | `WebauthnPasskeyDemo.Passkeys` | Ceremony の開始・完了と各 Context の連携。HTTP 非依存 |
-| `WebauthnPasskeyDemo.WebAuthn` | Wax adapter、options 生成、Base64URL 変換、検証結果の変換 |
+| `WebauthnPasskeyDemo.WebAuthn` | Waxのceremony検証、WebAuthn JSONとBase64URL・ETFの変換、アプリ固有の入力制約 |
 | `WebauthnPasskeyDemo.ChallengeStore` | Challenge の一時保存、TTL、ブラウザ・目的への束縛、単回消費 |
 | `WebauthnPasskeyDemoWeb.UserAuth` | Cookie Session、current user、認証・直近認証の認可 |
 | `RequestParser` | JSON bodyの解析、サイズ制限、安定した400 / 413応答 |
@@ -130,7 +130,7 @@ erDiagram
 - `users.username` は前後空白除去・小文字化後の ASCII `[a-z0-9_]{1,64}` とし、一意・不変にします。
 - `credentials.external_id` は WebAuthn Credential ID の生バイナリで、1〜1023 バイト、グローバル一意です。User Handle とは別の識別子です。
 - `credentials.user_id` は User への必須外部キーです。User 削除時は Credential を連鎖削除します。
-- `credentials.public_key` は Wax が検証した COSE Key Map を ETF にしたバイナリです。秘密鍵やクライアント入力を ETF として保存・復元しません。DB から読んだ ETF は `:safe` で復元し、型とアルゴリズムを検査します。
+- `credentials.public_key` は受け入れた公開鍵 COSE Map を ETF にしたバイナリです。Wax 0.7.2 は許可アルゴリズムを確認しますが、`none` attestation では公開鍵の曲線上の点まで検証しません。このアプリは対応するES256 / RS256の鍵形式と公開鍵フィールドを検査し、署名・曲線点の検証は認証時にWaxへ委譲します。秘密鍵を保存せず、DBから読んだETFは `:safe` で復元します。
 - `credentials.sign_count` は 0〜`2^32 - 1` の範囲です。0→0 は成功し 0 のまま、正の既存値に対する非増加は認証失敗として更新しません。
 - `credentials.nickname` は 1〜64 文字で、省略時の既定値は `Passkey` です。
 - username / User Handle / Credential ID / 公開鍵 / カウンタ / nickname の形式と範囲は Changeset と PostgreSQL の `UNIQUE` / `CHECK` 制約の両方で検査します。
@@ -177,6 +177,8 @@ sequenceDiagram
 ```
 
 登録開始では User を永続化しません。ユーザー名を正規化し、重複を確認してから User Handle と Wax Challenge を生成し、username・handle・Challenge をサーバー側の一時状態に保存します。完了時に Cookie 内の参照 ID、browser nonce、目的を照合して Challenge を消費し、Wax で検証します。rawId と検証済み Credential ID の一致を確認し、User と最初の Credential を一つの DB transaction で保存します。入力不正、期限切れ、再利用、検証・保存失敗ではログイン Session を発行しません。
+
+Wax 0.7.2 の `Wax.register/3` と `Wax.authenticate/5` は、Challenge の期限・type・値、Origin、RP ID hash、UP / UV、Credential 許可リスト、アルゴリズム、署名、attestation を検証します。Adapter は結果を再検証せず、WebAuthn JSON の Base64URL decode、登録時の `id` / `rawId` / attested Credential ID の一致、認証時の `id` / `rawId` の一致を担当します。現行Waxは `clientDataJSON.crossOrigin` を検証しないため、trueまたはboolean以外の値をAdapterで拒否します。`none` attestation ではWaxがCredential公開鍵の構造を検査しないため、対応する鍵形式と秘密鍵フィールド不在だけをアプリ側で確認します。
 
 ### Auth — Username-first ログイン
 
