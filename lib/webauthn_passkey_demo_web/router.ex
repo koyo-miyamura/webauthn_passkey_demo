@@ -5,14 +5,26 @@ defmodule WebauthnPasskeyDemoWeb.Router do
 
   import WebauthnPasskeyDemoWeb.UserAuth
 
+  @doc "認証関連画面とAPIをブラウザ・中間キャッシュへ保存させません。"
+  def put_no_store(conn, _opts), do: Plug.Conn.put_resp_header(conn, "cache-control", "no-store")
+
   pipeline :browser do
     plug :accepts, ["html", "json"]
     plug :fetch_session
     plug :fetch_live_flash
     plug :put_root_layout, html: {WebauthnPasskeyDemoWeb.Layouts, :root}
-    plug :protect_from_forgery
+    plug WebauthnPasskeyDemoWeb.CSRFProtection
     plug :put_secure_browser_headers
     plug :fetch_current_user
+    plug :put_no_store
+  end
+
+  pipeline :anonymous_only do
+    plug :require_anonymous_user
+  end
+
+  pipeline :json_api do
+    plug WebauthnPasskeyDemoWeb.JSONRequest
   end
 
   pipeline :authenticated do
@@ -27,6 +39,29 @@ defmodule WebauthnPasskeyDemoWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+  end
+
+  scope "/", WebauthnPasskeyDemoWeb do
+    pipe_through [:browser, :anonymous_only]
+
+    get "/registration/new", RegistrationController, :new
+    get "/session/new", SessionController, :new
+  end
+
+  scope "/", WebauthnPasskeyDemoWeb do
+    pipe_through [:browser, :json_api, :anonymous_only]
+
+    post "/registration", RegistrationController, :create
+    post "/registration/callback", RegistrationController, :callback
+    post "/session", SessionController, :create
+    post "/session/callback", SessionController, :callback
+  end
+
+  scope "/", WebauthnPasskeyDemoWeb do
+    pipe_through [:browser, :authenticated]
+
+    get "/me", PageController, :me
+    delete "/session", SessionController, :delete
   end
 
   if Application.compile_env(:webauthn_passkey_demo, :dev_routes) do

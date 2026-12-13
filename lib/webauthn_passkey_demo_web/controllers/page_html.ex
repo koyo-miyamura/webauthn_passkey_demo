@@ -1,8 +1,6 @@
 defmodule WebauthnPasskeyDemoWeb.PageHTML do
   @moduledoc """
-  This module contains pages rendered by PageController.
-
-  See the `page_html` directory for all templates available.
+  PageController が表示するホーム画面とマイページのテンプレートを提供します。
   """
   use WebauthnPasskeyDemoWeb, :html
 

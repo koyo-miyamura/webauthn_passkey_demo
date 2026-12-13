@@ -1,30 +1,9 @@
 defmodule WebauthnPasskeyDemoWeb.CoreComponents do
   @moduledoc """
-  Provides core UI components.
+  フォーム、テーブル、アイコン、通知など画面で共有する部品を提供します。
 
-  At first glance, this module may seem daunting, but its goal is to provide
-  core building blocks for your application, such as tables, forms, and
-  inputs. The components consist mostly of markup and are well-documented
-  with doc strings and declarative assigns. You may customize and style
-  them in any way you want, based on your application growth and needs.
-
-  The foundation for styling is Tailwind CSS, a utility-first CSS framework,
-  augmented with daisyUI, a Tailwind CSS plugin that provides UI components
-  and themes. Here are useful references:
-
-    * [daisyUI](https://daisyui.com/docs/intro/) - a good place to get
-      started and see the available components.
-
-    * [Tailwind CSS](https://tailwindcss.com) - the foundational framework
-      we build on. You will use it for layout, sizing, flexbox, grid, and
-      spacing.
-
-    * [Heroicons](https://heroicons.com) - see `icon/1` for usage.
-
-    * [Phoenix.Component](https://phoenix-live-view.hexdocs.pm/Phoenix.Component.html) -
-      the component system used by Phoenix. Some components, such as `<.link>`
-      and `<.form>`, are defined there.
-
+  見た目は各部品の Tailwind CSS クラスで明示し、アプリ固有の配色や余白は呼び出し側から
+  上書きできます。フォーム・入力・アイコンは Phoenix.Component を利用します。
   """
   use Phoenix.Component
   use Gettext, backend: WebauthnPasskeyDemoWeb.Gettext
@@ -32,27 +11,15 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
   alias Phoenix.LiveView.JS
 
   @doc """
-  Renders flash notices.
-
-  ## Examples
-
-      <.flash kind={:info} flash={@flash} />
-      <.flash
-        id="welcome-back"
-        kind={:info}
-        phx-mounted={show("#welcome-back") |> JS.remove_attribute("hidden")}
-        hidden
-      >
-        Welcome Back!
-      </.flash>
+  フラッシュメッセージを種類に応じた配色で表示します。
   """
-  attr :id, :string, doc: "the optional id of flash container"
-  attr :flash, :map, default: %{}, doc: "the map of flash messages to display"
+  attr :id, :string, doc: "通知コンテナのDOM ID"
+  attr :flash, :map, default: %{}, doc: "表示するメッセージ"
   attr :title, :string, default: nil
-  attr :kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup"
-  attr :rest, :global, doc: "the arbitrary HTML attributes to add to the flash container"
+  attr :kind, :atom, values: [:info, :error], doc: "通知の種類"
+  attr :rest, :global, doc: "通知コンテナへ渡すHTML属性"
 
-  slot :inner_block, doc: "the optional inner block that renders the flash message"
+  slot :inner_block, doc: "通知本文"
 
   def flash(assigns) do
     assigns = assign_new(assigns, :id, fn -> "flash-#{assigns.kind}" end)
@@ -61,39 +28,28 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     <div
       :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)}
       id={@id}
-      phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
       role="alert"
-      class="toast toast-top toast-end z-50"
+      class="pointer-events-auto mx-auto flex w-full items-start gap-3 rounded-2xl border border-[#173b3d]/10 bg-white/95 p-4 text-[#233538] shadow-xl shadow-[#142d30]/10 backdrop-blur"
       {@rest}
     >
       <div class={[
-        "alert w-80 sm:w-96 max-w-80 sm:max-w-96 text-wrap",
-        @kind == :info && "alert-info",
-        @kind == :error && "alert-error"
+        "grid size-8 shrink-0 place-items-center rounded-full",
+        @kind == :info && "bg-[#e4f0ea] text-[#286050]",
+        @kind == :error && "bg-[#fce9e4] text-[#a8422e]"
       ]}>
-        <.icon :if={@kind == :info} name="hero-information-circle" class="size-5 shrink-0" />
-        <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5 shrink-0" />
-        <div>
-          <p :if={@title} class="font-semibold">{@title}</p>
-          <p>{msg}</p>
-        </div>
-        <div class="flex-1" />
-        <button type="button" class="group self-start cursor-pointer" aria-label={gettext("close")}>
-          <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
-        </button>
+        <.icon :if={@kind == :info} name="hero-information-circle" class="size-5" />
+        <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5" />
+      </div>
+      <div class="min-w-0 flex-1 text-sm leading-6">
+        <p :if={@title} class="font-semibold">{@title}</p>
+        <p>{msg}</p>
       </div>
     </div>
     """
   end
 
   @doc """
-  Renders a button with navigation support.
-
-  ## Examples
-
-      <.button>Send!</.button>
-      <.button phx-click="go" variant="primary">Send!</.button>
-      <.button navigate={~p"/"}>Home</.button>
+  任意のHTML属性とリンク遷移に対応するボタンを描画します。
   """
   attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
   attr :class, :any
@@ -101,11 +57,16 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
   slot :inner_block, required: true
 
   def button(%{rest: rest} = assigns) do
-    variants = %{"primary" => "btn-primary", nil => "btn-primary btn-soft"}
+    variants = %{
+      "primary" =>
+        "inline-flex items-center justify-center gap-2 rounded-xl bg-[#173b3d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#245456] disabled:cursor-not-allowed disabled:opacity-60",
+      nil =>
+        "inline-flex items-center justify-center gap-2 rounded-xl border border-[#173b3d]/15 bg-white px-5 py-3 text-sm font-semibold text-[#304647] transition hover:bg-[#f5f8f5] disabled:cursor-not-allowed disabled:opacity-60"
+    }
 
     assigns =
       assign_new(assigns, :class, fn ->
-        ["btn", Map.fetch!(variants, assigns[:variant])]
+        Map.fetch!(variants, assigns[:variant])
       end)
 
     if rest[:href] || rest[:navigate] || rest[:patch] do
@@ -124,44 +85,10 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
   end
 
   @doc """
-  Renders an input with label and error messages.
+  フォーム項目、ラベル、入力エラーをまとめて描画します。
 
-  A `Phoenix.HTML.FormField` may be passed as argument,
-  which is used to retrieve the input name, id, and values.
-  Otherwise all attributes may be passed explicitly.
-
-  ## Types
-
-  This function accepts all HTML input types, considering that:
-
-    * You may also set `type="select"` to render a `<select>` tag
-
-    * `type="checkbox"` is used exclusively to render boolean values
-
-    * For live file uploads, see `Phoenix.Component.live_file_input/1`
-
-  See https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input
-  for more information. Unsupported types, such as radio, are best
-  written directly in your templates.
-
-  ## Examples
-
-  ```heex
-  <.input field={@form[:email]} type="email" />
-  <.input name="my-input" errors={["oh no!"]} />
-  ```
-
-  ## Select type
-
-  When using `type="select"`, you must pass the `options` and optionally
-  a `value` to mark which option should be preselected.
-
-  ```heex
-  <.input field={@form[:user_type]} type="select" options={["Admin": "admin", "User": "user"]} />
-  ```
-
-  For more information on what kind of data can be passed to `options` see
-  [`options_for_select`](https://phoenix-html.hexdocs.pm/Phoenix.HTML.Form.html#options_for_select/2).
+  `field` を指定すると、フォーム項目から名前・ID・値・エラーを取得します。
+  `class` を指定した場合は既定の入力クラスを引き継がないため、必要な見た目をすべて指定してください。
   """
   attr :id, :any, default: nil
   attr :name, :any
@@ -173,20 +100,21 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     values: ~w(checkbox color date datetime-local email file month number password
                search select tel text textarea time url week hidden)
 
-  attr :field, Phoenix.HTML.FormField,
-    doc: "a form field struct retrieved from the form, for example: @form[:email]"
+  attr :field, Phoenix.HTML.FormField, doc: "フォームから取得した項目構造体。例: @form[:email]"
 
   attr :errors, :list, default: []
-  attr :checked, :boolean, doc: "the checked flag for checkbox inputs"
-  attr :prompt, :string, default: nil, doc: "the prompt for select inputs"
-  attr :options, :list, doc: "the options to pass to Phoenix.HTML.Form.options_for_select/2"
-  attr :multiple, :boolean, default: false, doc: "the multiple flag for select inputs"
-  attr :class, :any, default: nil, doc: "the input class to use over defaults"
-  attr :error_class, :any, default: nil, doc: "the input error class to use over defaults"
+  attr :checked, :boolean, doc: "checkboxを選択状態にします"
+  attr :prompt, :string, default: nil, doc: "selectの先頭に表示する案内"
+  attr :options, :list, doc: "selectに表示する選択肢"
+  attr :multiple, :boolean, default: false, doc: "複数選択を許可します"
+  attr :class, :any, default: nil, doc: "入力要素へ指定するTailwindクラス"
+  attr :error_class, :any, default: nil, doc: "エラー時に追加するクラス"
+  attr :label_class, :string, default: "text-[#354b49]", doc: "ラベルに追加する文字色などのクラス"
 
   attr :rest, :global,
-    include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
-                multiple pattern placeholder readonly required rows size step)
+    include:
+      ~w(accept autocapitalize autocomplete capture cols disabled form list max maxlength min minlength
+                multiple pattern placeholder readonly required rows size spellcheck step)
 
   def input(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
     errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
@@ -212,7 +140,7 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
       end)
 
     ~H"""
-    <div class="fieldset mb-2">
+    <div class="mb-4">
       <label for={@id}>
         <input
           type="hidden"
@@ -221,14 +149,17 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
           disabled={@rest[:disabled]}
           form={@rest[:form]}
         />
-        <span class="label">
+        <span class="inline-flex items-center gap-2 text-sm font-medium text-[#354b49]">
           <input
             type="checkbox"
             id={@id}
             name={@name}
             value="true"
             checked={@checked}
-            class={@class || "checkbox checkbox-sm"}
+            class={
+              @class ||
+                "size-4 rounded border-[#b9c9c0] accent-[#286050] focus:ring-2 focus:ring-[#4b8070]/30"
+            }
             {@rest}
           />{@label}
         </span>
@@ -240,13 +171,18 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
 
   def input(%{type: "select"} = assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
+    <div class="mb-4">
+      <label for={@id} class="block">
+        <span :if={@label} class={["mb-1.5 block text-sm font-medium", @label_class]}>{@label}</span>
         <select
           id={@id}
           name={@name}
-          class={[@class || "w-full select", @errors != [] && (@error_class || "select-error")]}
+          class={[
+            @class ||
+              "w-full rounded-xl border border-[#cdd8d2] bg-white px-3 py-2.5 text-sm text-[#1f3232] outline-none focus:border-[#4b8070] focus:ring-4 focus:ring-[#4b8070]/10",
+            @errors != [] &&
+              (@error_class || "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10")
+          ]}
           multiple={@multiple}
           {@rest}
         >
@@ -261,15 +197,17 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
 
   def input(%{type: "textarea"} = assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
+    <div class="mb-4">
+      <label for={@id} class="block">
+        <span :if={@label} class={["mb-1.5 block text-sm font-medium", @label_class]}>{@label}</span>
         <textarea
           id={@id}
           name={@name}
           class={[
-            @class || "w-full textarea",
-            @errors != [] && (@error_class || "textarea-error")
+            @class ||
+              "w-full rounded-xl border border-[#cdd8d2] bg-white px-3 py-2.5 text-sm text-[#1f3232] outline-none focus:border-[#4b8070] focus:ring-4 focus:ring-[#4b8070]/10",
+            @errors != [] &&
+              (@error_class || "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10")
           ]}
           {@rest}
         >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
@@ -279,20 +217,22 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     """
   end
 
-  # All other inputs text, datetime-local, url, password, etc. are handled here...
+  # 残りの通常入力型をここで共通処理します。
   def input(assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
+    <div class="mb-4">
+      <label for={@id} class="block">
+        <span :if={@label} class={["mb-1.5 block text-sm font-medium", @label_class]}>{@label}</span>
         <input
           type={@type}
           name={@name}
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
           class={[
-            @class || "w-full input",
-            @errors != [] && (@error_class || "input-error")
+            @class ||
+              "w-full rounded-xl border border-[#cdd8d2] bg-white px-3 py-2.5 text-sm text-[#1f3232] outline-none focus:border-[#4b8070] focus:ring-4 focus:ring-[#4b8070]/10",
+            @errors != [] &&
+              (@error_class || "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10")
           ]}
           {@rest}
         />
@@ -302,19 +242,17 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     """
   end
 
-  # Helper used by inputs to generate form errors
+  # 入力欄に紐づくエラー文を表示します。
   defp error(assigns) do
     ~H"""
-    <p class="mt-1.5 flex gap-2 items-center text-sm text-error">
+    <p class="mt-1.5 flex items-center gap-2 text-sm text-rose-700">
       <.icon name="hero-exclamation-circle" class="size-5" />
       {render_slot(@inner_block)}
     </p>
     """
   end
 
-  @doc """
-  Renders a header with title.
-  """
+  @doc "タイトル、補足文、操作欄を含む見出しを描画します。"
   slot :inner_block, required: true
   slot :subtitle
   slot :actions
@@ -326,7 +264,7 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
         <h1 class="text-lg font-semibold leading-8">
           {render_slot(@inner_block)}
         </h1>
-        <p :if={@subtitle != []} class="text-sm text-base-content/70">
+        <p :if={@subtitle != []} class="text-sm text-[#70807a]">
           {render_slot(@subtitle)}
         </p>
       </div>
@@ -335,30 +273,21 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     """
   end
 
-  @doc """
-  Renders a table with generic styling.
-
-  ## Examples
-
-      <.table id="users" rows={@users}>
-        <:col :let={user} label="id">{user.id}</:col>
-        <:col :let={user} label="username">{user.username}</:col>
-      </.table>
-  """
+  @doc "行・列スロットを受け取り、レスポンシブな共通テーブルを描画します。"
   attr :id, :string, required: true
   attr :rows, :list, required: true
-  attr :row_id, :any, default: nil, doc: "the function for generating the row id"
-  attr :row_click, :any, default: nil, doc: "the function for handling phx-click on each row"
+  attr :row_id, :any, default: nil, doc: "行DOM IDを作る関数"
+  attr :row_click, :any, default: nil, doc: "行クリック時のLiveViewイベントを作る関数"
 
   attr :row_item, :any,
     default: &Function.identity/1,
-    doc: "the function for mapping each row before calling the :col and :action slots"
+    doc: "列・操作スロットへ渡す前に行データを変換する関数"
 
   slot :col, required: true do
     attr :label, :string
   end
 
-  slot :action, doc: "the slot for showing user actions in the last table column"
+  slot :action, doc: "最後の列に表示する操作"
 
   def table(assigns) do
     assigns =
@@ -367,57 +296,54 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
       end
 
     ~H"""
-    <table class="table table-zebra">
-      <thead>
-        <tr>
-          <th :for={col <- @col}>{col[:label]}</th>
-          <th :if={@action != []}>
-            <span class="sr-only">{gettext("Actions")}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody id={@id} phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}>
-        <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
-          <td
-            :for={col <- @col}
-            phx-click={@row_click && @row_click.(row)}
-            class={@row_click && "hover:cursor-pointer"}
-          >
-            {render_slot(col, @row_item.(row))}
-          </td>
-          <td :if={@action != []} class="w-0 font-semibold">
-            <div class="flex gap-4">
-              <%= for action <- @action do %>
-                {render_slot(action, @row_item.(row))}
-              <% end %>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="overflow-x-auto rounded-xl border border-[#dce4de]">
+      <table class="w-full border-collapse text-left text-sm">
+        <thead class="bg-[#eef3ef] text-xs font-semibold uppercase tracking-wide text-[#526760]">
+          <tr>
+            <th :for={col <- @col}>{col[:label]}</th>
+            <th :if={@action != []}>
+              <span class="sr-only">{gettext("Actions")}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody
+          id={@id}
+          class="divide-y divide-[#e4eae5]"
+          phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}
+        >
+          <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
+            <td
+              :for={col <- @col}
+              phx-click={@row_click && @row_click.(row)}
+              class={@row_click && "cursor-pointer"}
+            >
+              {render_slot(col, @row_item.(row))}
+            </td>
+            <td :if={@action != []} class="w-0 font-semibold">
+              <div class="flex gap-4">
+                <%= for action <- @action do %>
+                  {render_slot(action, @row_item.(row))}
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     """
   end
 
-  @doc """
-  Renders a data list.
-
-  ## Examples
-
-      <.list>
-        <:item title="Title">{@post.title}</:item>
-        <:item title="Views">{@post.views}</:item>
-      </.list>
-  """
+  @doc "タイトルと値の組を並べる説明リストを描画します。"
   slot :item, required: true do
     attr :title, :string, required: true
   end
 
   def list(assigns) do
     ~H"""
-    <ul class="list">
-      <li :for={item <- @item} class="list-row">
-        <div class="list-col-grow">
-          <div class="font-bold">{item.title}</div>
+    <ul class="divide-y divide-[#e4eae5]">
+      <li :for={item <- @item} class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr]">
+        <div>
+          <div class="font-semibold text-[#526760]">{item.title}</div>
           <div>{render_slot(item)}</div>
         </div>
       </li>
@@ -425,24 +351,7 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     """
   end
 
-  @doc """
-  Renders a [Heroicon](https://heroicons.com).
-
-  Heroicons come in three styles – outline, solid, and mini.
-  By default, the outline style is used, but solid and mini may
-  be applied by using the `-solid` and `-mini` suffix.
-
-  You can customize the size and colors of the icons by setting
-  width, height, and background color classes.
-
-  Icons are extracted from the `deps/heroicons` directory and bundled within
-  your compiled app.css by the plugin in `assets/vendor/heroicons.js`.
-
-  ## Examples
-
-      <.icon name="hero-x-mark" />
-      <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
-  """
+  @doc "Heroiconsから生成したアイコンを表示します。サイズや色はclassで指定できます。"
   attr :name, :string, required: true
   attr :class, :any, default: "size-4"
 
@@ -452,7 +361,7 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     """
   end
 
-  ## JS Commands
+  @doc "LiveView要素を表示するJavaScriptコマンドを返します。"
 
   def show(js \\ %JS{}, selector) do
     JS.show(js,
@@ -465,6 +374,7 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     )
   end
 
+  @doc "LiveView要素を隠すJavaScriptコマンドを返します。"
   def hide(js \\ %JS{}, selector) do
     JS.hide(js,
       to: selector,
@@ -475,20 +385,9 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     )
   end
 
-  @doc """
-  Translates an error message using gettext.
-  """
+  @doc "Gettextのerrors領域を使って変更セットのエラーを翻訳します。"
   def translate_error({msg, opts}) do
-    # When using gettext, we typically pass the strings we want
-    # to translate as a static argument:
-    #
-    #     # Translate the number of files with plural rules
-    #     dngettext("errors", "1 file", "%{count} files", count)
-    #
-    # However the error messages in our forms and APIs are generated
-    # dynamically, so we need to translate them by calling Gettext
-    # with our gettext backend as first argument. Translations are
-    # available in the errors.po file (as we use the "errors" domain).
+    # エラー文は動的に作られるため、Gettext backendを明示して翻訳します。
     if count = opts[:count] do
       Gettext.dngettext(WebauthnPasskeyDemoWeb.Gettext, "errors", msg, msg, count, opts)
     else
@@ -496,9 +395,7 @@ defmodule WebauthnPasskeyDemoWeb.CoreComponents do
     end
   end
 
-  @doc """
-  Translates the errors for a field from a keyword list of errors.
-  """
+  @doc "指定されたフィールドに対応するエラーを翻訳します。"
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end

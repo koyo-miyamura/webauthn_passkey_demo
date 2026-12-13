@@ -70,6 +70,27 @@ defmodule WebauthnPasskeyDemoWeb.UserAuth do
     end
   end
 
+  @doc "登録・ログイン可能な未認証状態だけを許可し、既存ログインを409または/meへ送ります。"
+  def require_anonymous_user(%{assigns: %{current_user: %User{}}} = conn, _opts) do
+    if get_format(conn) == "json" do
+      conn
+      |> put_status(:conflict)
+      |> json(%{
+        error: %{
+          code: "already_authenticated",
+          message: "すでにログインしています。"
+        }
+      })
+      |> halt()
+    else
+      conn
+      |> redirect(to: "/me")
+      |> halt()
+    end
+  end
+
+  def require_anonymous_user(conn, _opts), do: conn
+
   @doc "直近5分以内に認証した User だけが追加・削除を実行できるようにします。"
   def require_recent_auth(
         %{assigns: %{current_user: %User{}, authenticated_at: timestamp}} = conn,

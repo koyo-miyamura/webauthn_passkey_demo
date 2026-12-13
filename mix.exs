@@ -53,13 +53,6 @@ defmodule WebauthnPasskeyDemo.MixProject do
        app: false,
        compile: false,
        depth: 1},
-      {:daisyui,
-       github: "saadeghi/daisyui",
-       tag: "v5.5.20",
-       sparse: "packages/bundle",
-       app: false,
-       compile: false,
-       depth: 1},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.0"},
@@ -69,12 +62,12 @@ defmodule WebauthnPasskeyDemo.MixProject do
     ]
   end
 
-  # Aliases are shortcuts or tasks specific to the current project.
-  # For example, to install project dependencies and perform other setup tasks, run:
+  # Alias はプロジェクト固有のタスクをまとめて実行するために使います。
+  # 新しい環境では次のタスクでセットアップできます。
   #
   #     $ mix setup
   #
-  # See the documentation for `Mix` for more info on aliases.
+  # 詳細は各 Mix タスクのヘルプを参照してください。
   defp aliases do
     [
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],

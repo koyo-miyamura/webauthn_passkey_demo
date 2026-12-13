@@ -1,24 +1,10 @@
 defmodule WebauthnPasskeyDemoWeb.ErrorHTML do
-  @moduledoc """
-  This module is invoked by your endpoint in case of errors on HTML requests.
+  @moduledoc "HTML要求で発生したHTTPエラーの日本語メッセージを提供します。"
 
-  See config/config.exs.
-  """
   use WebauthnPasskeyDemoWeb, :html
 
-  # If you want to customize your error pages,
-  # uncomment the embed_templates/1 call below
-  # and add pages to the error directory:
-  #
-  #   * lib/webauthn_passkey_demo_web/controllers/error_html/404.html.heex
-  #   * lib/webauthn_passkey_demo_web/controllers/error_html/500.html.heex
-  #
-  # embed_templates "error_html/*"
-
-  # The default is to render a plain text page based on
-  # the template name. For example, "404.html" becomes
-  # "Not Found".
-  def render(template, _assigns) do
-    Phoenix.Controller.status_message_from_template(template)
-  end
+  def render("404.html", _assigns), do: "ページが見つかりません。"
+  def render("403.html", _assigns), do: "この操作を実行する権限がありません。"
+  def render("500.html", _assigns), do: "サーバーでエラーが発生しました。"
+  def render(_template, _assigns), do: "要求を処理できませんでした。"
 end

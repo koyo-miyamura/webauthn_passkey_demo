@@ -1,21 +1,31 @@
 defmodule WebauthnPasskeyDemoWeb.ErrorJSON do
-  @moduledoc """
-  This module is invoked by your endpoint in case of errors on JSON requests.
+  @moduledoc "JSON要求で発生したHTTPエラーを外部向けの安定した形式へ変換します。"
 
-  See config/config.exs.
-  """
-
-  # If you want to customize a particular status code,
-  # you may add your own clauses, such as:
-  #
-  # def render("500.json", _assigns) do
-  #   %{errors: %{detail: "Internal Server Error"}}
-  # end
-
-  # By default, Phoenix returns the status message from
-  # the template name. For example, "404.json" becomes
-  # "Not Found".
-  def render(template, _assigns) do
-    %{errors: %{detail: Phoenix.Controller.status_message_from_template(template)}}
+  def render("400.json", _assigns) do
+    error("invalid_payload", "要求の形式を確認してください。")
   end
+
+  def render("403.json", _assigns), do: error("forbidden", "この操作を実行する権限がありません。")
+
+  def render("404.json", _assigns) do
+    error("not_found", "ページまたはデータが見つかりません。")
+  end
+
+  def render("413.json", _assigns) do
+    error("payload_too_large", "送信データが大きすぎます。")
+  end
+
+  def render("401.json", _assigns) do
+    error("unauthorized", "ログインしてください。")
+  end
+
+  def render("500.json", _assigns) do
+    error("internal_error", "サーバーでエラーが発生しました。")
+  end
+
+  def render(_template, _assigns) do
+    error("request_failed", "要求を処理できませんでした。")
+  end
+
+  defp error(code, message), do: %{error: %{code: code, message: message}}
 end

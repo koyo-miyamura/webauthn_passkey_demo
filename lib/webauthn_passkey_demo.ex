@@ -1,9 +1,7 @@
 defmodule WebauthnPasskeyDemo do
   @moduledoc """
-  WebauthnPasskeyDemo keeps the contexts that define your domain
-  and business logic.
+  ドメインと業務ロジックを定義するContextをまとめます。
 
-  Contexts are also responsible for managing your data, regardless
-  if it comes from the database, an external API or others.
+  Contextはデータベース、外部APIなど、データの保存先にかかわらず管理責務を担います。
   """
 end

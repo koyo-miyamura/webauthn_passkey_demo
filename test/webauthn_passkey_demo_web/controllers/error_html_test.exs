@@ -1,15 +1,16 @@
 defmodule WebauthnPasskeyDemoWeb.ErrorHTMLTest do
   use WebauthnPasskeyDemoWeb.ConnCase, async: true
 
-  # Bring render_to_string/4 for testing custom views
+  # テスト用にrender_to_string/4を読み込みます。
   import Phoenix.Template, only: [render_to_string: 4]
 
-  test "renders 404.html" do
-    assert render_to_string(WebauthnPasskeyDemoWeb.ErrorHTML, "404", "html", []) == "Not Found"
+  test "404.htmlを日本語で表示する" do
+    assert render_to_string(WebauthnPasskeyDemoWeb.ErrorHTML, "404", "html", []) ==
+             "ページが見つかりません。"
   end
 
-  test "renders 500.html" do
+  test "500.htmlに内部例外を表示しない" do
     assert render_to_string(WebauthnPasskeyDemoWeb.ErrorHTML, "500", "html", []) ==
-             "Internal Server Error"
+             "サーバーでエラーが発生しました。"
   end
 end

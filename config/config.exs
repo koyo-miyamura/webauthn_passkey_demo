@@ -1,19 +1,20 @@
-# This file is responsible for configuring your application
-# and its dependencies with the aid of the Config module.
+# Configモジュールを使ってアプリケーションと依存ライブラリを設定します。
 #
-# This configuration file is loaded before any dependency and
-# is restricted to this project.
+# この設定は依存ライブラリの読み込み前に評価され、このプロジェクト内で使われます。
 
-# General application configuration
+# アプリケーション全体の設定
 import Config
 
 config :webauthn_passkey_demo,
   ecto_repos: [WebauthnPasskeyDemo.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+# SQL queryのparamsにUser HandleやCredential IDが含まれるため、ログには出しません。
+config :webauthn_passkey_demo, WebauthnPasskeyDemo.Repo, log: false
+
 config :webauthn_passkey_demo, :session_cookie_secure, false
 
-# Configure the endpoint
+# Endpointの設定
 config :webauthn_passkey_demo, WebauthnPasskeyDemoWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
@@ -24,12 +25,12 @@ config :webauthn_passkey_demo, WebauthnPasskeyDemoWeb.Endpoint,
   pubsub_server: WebauthnPasskeyDemo.PubSub,
   live_view: [signing_salt: "hA2C8bP/"]
 
-# Configure LiveView
+# LiveViewの設定
 config :phoenix_live_view,
-  # the attribute set on all root tags. Used for Phoenix.LiveView.ColocatedCSS.
+  # すべてのルート要素に付与する属性。LiveViewの開発支援に使います。
   root_tag_attribute: "phx-r"
 
-# Configure esbuild (the version is required)
+# esbuildの設定（バージョン指定が必要）
 config :esbuild,
   version: "0.25.4",
   webauthn_passkey_demo: [
@@ -39,7 +40,7 @@ config :esbuild,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
-# Configure tailwind (the version is required)
+# Tailwindの設定（バージョン指定が必要）
 config :tailwind,
   version: "4.3.3",
   webauthn_passkey_demo: [
@@ -51,14 +52,13 @@ config :tailwind,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
-# Configure Elixir's Logger
+# Elixir Loggerの設定
 config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
-# Use Jason for JSON parsing in Phoenix
+# PhoenixのJSON解析にJasonを使います。
 config :phoenix, :json_library, Jason
 
-# Import environment specific config. This must remain at the bottom
-# of this file so it overrides the configuration defined above.
+# 環境別設定を読み込みます。上記の設定を上書きできるよう、必ずファイル末尾に置きます。
 import_config "#{config_env()}.exs"

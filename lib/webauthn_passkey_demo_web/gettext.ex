@@ -1,25 +1,23 @@
 defmodule WebauthnPasskeyDemoWeb.Gettext do
   @moduledoc """
-  A module providing Internationalization with a gettext-based API.
+  Gettext APIによる国際化を提供するbackendです。
 
-  By using [Gettext](https://gettext.hexdocs.pm), your module compiles translations
-  that you can use in your application. To use this Gettext backend module,
-  call `use Gettext` and pass it as an option:
+  このbackendを`use Gettext`へ指定すると、アプリケーション内で翻訳を使えます。
 
       use Gettext, backend: WebauthnPasskeyDemoWeb.Gettext
 
-      # Simple translation
-      gettext("Here is the string to translate")
+      # 単数形の翻訳
+      gettext("翻訳する文字列")
 
-      # Plural translation
-      ngettext("Here is the string to translate",
-               "Here are the strings to translate",
+      # 複数形の翻訳
+      ngettext("翻訳する文字列",
+               "翻訳する複数形の文字列",
                3)
 
-      # Domain-based translation
-      dgettext("errors", "Here is the error message to translate")
+      # ドメインを指定した翻訳
+      dgettext("errors", "翻訳するエラー文")
 
-  See the [Gettext Docs](https://gettext.hexdocs.pm) for detailed usage.
+  詳細は[Gettextのドキュメント](https://gettext.hexdocs.pm)を参照してください。
   """
   use Gettext.Backend, otp_app: :webauthn_passkey_demo
 end

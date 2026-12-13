@@ -215,7 +215,7 @@ sequenceDiagram
 
 ## HTTP API と画面
 
-HTML と JSON は同一 origin の Phoenix `:browser` pipeline から提供します。Session と CSRF 保護を有効に保ち、`application/json` を要求する POST / DELETE API は CSRF token を検証します。認証関連ページと API には `Cache-Control: no-store` を付与する予定です。
+HTML と JSON は同一 origin の Phoenix `:browser` pipeline から提供します。Session と CSRF 保護を有効に保ち、`application/json` を要求する POST / DELETE API は CSRF token を検証します。認証関連ページと API には `Cache-Control: no-store` を付与します。
 
 | メソッド | パス | 用途 | 成功時 |
 | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ HTML と JSON は同一 origin の Phoenix `:browser` pipeline から提供し�
 
 画面はホーム、登録、ログイン、マイページ、Credential 一覧の 5 つを予定します。登録・認証フォームは `data-webauthn` 属性と `assets/js/webauthn.js` で接続し、テンプレート内の inline JavaScript は使いません。エラーは `textContent` で表示し、操作中は二重送信を防ぎます。ログイン・ログアウト後はフルページ遷移して CSRF token を更新します。
 
-エラー JSON は `{"error":{"code":"authentication_failed","message":"認証できませんでした。もう一度お試しください。"}}` 形式を基本とします。401（認証失敗・未認証）、403（直近認証が必要）、404（不存在または他人の Credential）、409（競合・最後の Credential）、413（body 超過）、422（Challenge / 登録失敗）などに分類し、内部例外や stacktrace は返しません。
+エラー JSON は `{"error":{"code":"authentication_failed","message":"認証できませんでした。もう一度お試しください。"}}` 形式を基本とします。400（payload / CSRF不正）、401（認証失敗・未認証）、403（直近認証が必要）、404（不存在または他人の Credential）、409（競合・最後の Credential）、413（body 超過）、422（Challenge / 登録失敗）、503（一時停止）に分類し、内部例外や stacktrace は返しません。
 
 ## 設計上の判断・セキュリティと制約
 
@@ -286,9 +286,10 @@ DB の競合は SQL Sandbox の共有接続だけでは代用せず、必要な�
 | Phase 1 | 完了（人間） | Phoenix 1.8.18 プロジェクト、mise、依存 lock、Git 初回コミット |
 | Phase 1.5 | 完了 | 実装前の設計 README と5つの Mermaid 図を作成・コミット |
 | Phase 2 | 完了 | Wax 0.7.2、PostgreSQL 17 Compose、固定 RP 設定、JSON body 上限、User / Credential schema・制約migration、Accounts Context を追加 |
-| Phase 3 | 進行中 | supervised ChallengeStore のTTL・単回消費・上限・再発行・並行take検証と、Wax adapter の options / Base64URL / COSE key / 登録・認証検証を実装。新規登録開始・Challenge消費・Wax検証・Userと最初のCredentialの原子的保存まで追加し、実P-256署名、Origin・RP ID・UV・改変署名・ID不一致をfixtureで検証。認証ユースケースは未着手 |
-| Phase 4 | 進行中 | UserAuth の8時間絶対期限・Session更新・browser nonce破棄・直近認証判定と認証pipeline、Passkeys のUsername-first認証開始・Challenge消費・Wax署名検証・現在の所有権/公開鍵/User Handle/sign_count再確認を実装。実P-256 assertionで成功・誤署名・別User Handle・Credential削除後の拒否を検証。SessionController・画面は未着手 |
-| Phase 5〜6 | 未着手 | WebAuthnログイン、UI、Credential管理、セキュリティテストを順次実装予定 |
+| Phase 3 | 完了 | supervised ChallengeStoreのTTL・単回消費・上限・再発行・並行take検証、Wax adapterのoptions / Base64URL / COSE key / 登録・認証検証、新規登録の原子的保存を実装。実P-256署名でOrigin・RP ID・UV・改変署名・ID不一致を検証。登録画面とControllerを実装 |
+| Phase 4 | 完了 | UserAuthの8時間絶対期限・Session更新・browser nonce破棄・直近認証判定、Username-first認証開始・署名検証・現在の所有権 / 公開鍵 / User Handle / sign_count再確認を実装。SessionController、ログイン・ログアウト画面、マイページを実装 |
+| Phase 5 | 進行中 | Credential追加・削除・管理画面を実装予定 |
+| Phase 6 | 進行中 | HTTP / CSRF / body解析の自動テストを追加。Credentialの競合、永続性、実ブラウザ確認は未完了 |
 
 ### 引き継ぎと Phase 2 の確認
 

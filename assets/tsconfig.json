@@ -1,12 +1,8 @@
-// This file is needed on most editors to enable the intelligent autocompletion
-// of LiveView's JavaScript API methods. You can safely delete it if you don't need it.
+// このファイルは多くのエディターでLiveViewのJavaScript API補完を有効にします。不要な場合は削除できます。
 //
-// Note: This file assumes a basic esbuild setup without node_modules.
-// We include a generic paths alias to deps to mimic how esbuild resolves
-// the Phoenix and LiveView JavaScript assets.
-// If you have a package.json in your project, you should remove the
-// paths configuration and instead add the phoenix dependencies to the
-// dependencies section of your package.json:
+// この設定はnode_modulesを使わない基本的なesbuild構成を前提にしています。
+// esbuildがPhoenixとLiveViewのJavaScriptを解決できるよう、depsへの汎用paths aliasを設定します。
+// package.jsonを使う場合はpaths設定を削除し、次の依存をpackage.jsonに追加してください。
 //
 // {
 //   ...
@@ -18,7 +14,7 @@
 //   }
 // }
 //
-// Feel free to adjust this configuration however you need.
+// 必要に応じてこの設定を調整してください。
 {
   "compilerOptions": {
     "baseUrl": ".",

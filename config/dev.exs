@@ -6,7 +6,7 @@ config :webauthn_passkey_demo, WebauthnPasskeyDemo.Repo,
   hostname: "localhost",
   database: "webauthn_passkey_demo_dev",
   stacktrace: true,
-  show_sensitive_data_on_connection_error: true,
+  show_sensitive_data_on_connection_error: false,
   pool_size: 10
 
 config :webauthn_passkey_demo, :webauthn,

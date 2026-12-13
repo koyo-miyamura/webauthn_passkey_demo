@@ -1,20 +1,15 @@
 defmodule WebauthnPasskeyDemoWeb do
   @moduledoc """
-  The entrypoint for defining your web interface, such
-  as controllers, components, channels, and so on.
+  Controller、Component、ChannelなどWeb層を定義する入口です。
 
-  This can be used in your application as:
+  次のように各モジュールから利用します。
 
       use WebauthnPasskeyDemoWeb, :controller
       use WebauthnPasskeyDemoWeb, :html
 
-  The definitions below will be executed for every controller,
-  component, etc, so keep them short and clean, focused
-  on imports, uses and aliases.
+  以下の定義は各ControllerやComponentから実行されるため、import、use、aliasに絞ります。
 
-  Do NOT define functions inside the quoted expressions
-  below. Instead, define additional modules and import
-  those modules here.
+  quote内に関数を定義せず、追加のmoduleを作ってここからimportしてください。
   """
 
   def static_paths, do: ~w(assets fonts images favicon.ico robots.txt)
@@ -23,7 +18,7 @@ defmodule WebauthnPasskeyDemoWeb do
     quote do
       use Phoenix.Router, helpers: false
 
-      # Import common connection and controller functions to use in pipelines
+      # Pipelineで使う接続・Controller関数を読み込みます。
       import Plug.Conn
       import Phoenix.Controller
       import Phoenix.LiveView.Router
@@ -68,30 +63,30 @@ defmodule WebauthnPasskeyDemoWeb do
     quote do
       use Phoenix.Component
 
-      # Import convenience functions from controllers
+      # Controllerの便利関数を読み込みます。
       import Phoenix.Controller,
         only: [get_csrf_token: 0, view_module: 1, view_template: 1]
 
-      # Include general helpers for rendering HTML
+      # HTML描画用の共通helperを加えます。
       unquote(html_helpers())
     end
   end
 
   defp html_helpers do
     quote do
-      # Translation
+      # 翻訳
       use Gettext, backend: WebauthnPasskeyDemoWeb.Gettext
 
-      # HTML escaping functionality
+      # HTML escaping
       import Phoenix.HTML
-      # Core UI components
+      # 共通UI部品
       import WebauthnPasskeyDemoWeb.CoreComponents
 
-      # Common modules used in templates
+      # テンプレートで使うmodule
       alias Phoenix.LiveView.JS
       alias WebauthnPasskeyDemoWeb.Layouts
 
-      # Routes generation with the ~p sigil
+      # ~p sigilでRouteを生成します。
       unquote(verified_routes())
     end
   end
@@ -106,7 +101,7 @@ defmodule WebauthnPasskeyDemoWeb do
   end
 
   @doc """
-  When used, dispatch to the appropriate controller/live_view/etc.
+  利用箇所に応じたController、LiveViewなどの定義を展開します。
   """
   defmacro __using__(which) when is_atom(which) do
     apply(__MODULE__, which, [])
